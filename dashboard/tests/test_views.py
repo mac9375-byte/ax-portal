@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
 from django.contrib.auth.models import Group
 from django.test import TestCase
@@ -117,7 +118,7 @@ class SettingAuditTests(TestCase):
         req = RequestFactory().post("/")
         req.user = admin_user()
         s.threshold = Decimal("0.70")
-        DashboardSettingAdmin(DashboardSetting, site).save_model(req, s, None, True)
+        DashboardSettingAdmin(DashboardSetting, site).save_model(req, s, SimpleNamespace(changed_data=["threshold"], fields={}), True)
         log = AuditLog.objects.get(action=Action.MASTER_CHANGE)
         self.assertEqual(log.before, {"threshold": "0.50"})
         self.assertEqual(log.after, {"threshold": "0.70"})
