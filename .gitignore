@@ -1,0 +1,6 @@
+.env
+media/
+__pycache__/
+*.sqlite3
+.superpowers/
+.venv/
