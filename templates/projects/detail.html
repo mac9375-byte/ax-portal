@@ -37,8 +37,35 @@
   {% endif %}
 </div>
 
-<div class="box"><h2>진행 메모</h2><p>(준비 중)</p></div>
-<div class="box"><h2>첨부파일</h2><p>(준비 중)</p></div>
+<div class="box">
+  <h2>진행 메모</h2>
+  <ul>
+    {% for c in comments %}
+    <li>{{ c.created_at|date:"Y-m-d H:i" }} {{ c.author.get_full_name|default:c.author.username }} : {{ c.body|linebreaksbr }}</li>
+    {% empty %}<li>메모가 없습니다.</li>{% endfor %}
+  </ul>
+  <form method="post" action="{% url 'projects:comment_add' project.pk %}">{% csrf_token %}
+    <textarea name="body" rows="3" required></textarea>
+    <button type="submit">메모 등록</button>
+  </form>
+</div>
+
+<div class="box">
+  <h2>첨부파일</h2>
+  <ul>
+    {% for a in attachments %}
+    <li><a href="{% url 'projects:attachment_download' a.pk %}">{{ a.original_name }}</a>
+        ({{ a.size|filesizeformat }}, {{ a.uploaded_by.get_full_name|default:a.uploaded_by.username }}, {{ a.created_at|date:"Y-m-d" }})</li>
+    {% empty %}<li>첨부파일이 없습니다.</li>{% endfor %}
+  </ul>
+  {% if can_edit %}
+  <form method="post" enctype="multipart/form-data" action="{% url 'projects:attachment_upload' project.pk %}">{% csrf_token %}
+    <input type="file" name="file" required>
+    <button type="submit">업로드</button>
+    <small>20MB 이하, pdf docx xlsx pptx hwp hwpx png jpg txt</small>
+  </form>
+  {% endif %}
+</div>
 <div class="box"><h2>효과 실적</h2><p>(준비 중)</p></div>
 
 {% if is_portal_admin and not project.is_deleted %}

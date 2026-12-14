@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import FileResponse, Http404
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -13,9 +13,10 @@ from audit.services import record
 
 from .filters import filter_projects
 from .forms import ProjectEditForm, ProjectProposeForm
-from .models import Project, Status, TechType
+from .models import Attachment, Comment, Project, Status, TechType
 from .permissions import can_edit, can_transition, can_view
 from .services import TransitionError, allowed_targets, transition
+from .uploads import clean_name, safe_stored_name, validate_upload
 
 
 def _get_viewable(request, pk):
@@ -78,6 +79,8 @@ def project_detail(request, pk):
         "assignees": project.assignees.all(),
         "buttons": buttons,
         "can_edit": can_edit(request.user, project),
+        "comments": project.comments.select_related("author"),
+        "attachments": project.attachments.select_related("uploaded_by"),
     })
 
 
@@ -126,3 +129,52 @@ def project_delete(request, pk):
            after={"is_deleted": True}, request=request)
     messages.success(request, "과제를 삭제했습니다.")
     return redirect("projects:list")
+
+
+@login_required
+@require_POST
+def comment_add(request, pk):
+    project = _get_viewable(request, pk)
+    body = request.POST.get("body", "").strip()
+    if body:
+        Comment.objects.create(project=project, author=request.user, body=body)
+    else:
+        messages.error(request, "메모 내용을 입력하세요.")
+    return redirect("projects:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def attachment_upload(request, pk):
+    project = _get_viewable(request, pk)
+    if not can_edit(request.user, project):
+        raise PermissionDenied
+    f = request.FILES.get("file")
+    if f is None:
+        messages.error(request, "파일을 선택하세요.")
+        return redirect("projects:detail", pk=pk)
+    try:
+        validate_upload(f)
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+        return redirect("projects:detail", pk=pk)
+    original = clean_name(f.name)[:255]
+    f.name = safe_stored_name(f.name)
+    att = Attachment.objects.create(project=project, file=f, original_name=original,
+                                    size=f.size, uploaded_by=request.user)
+    record(request.user, Action.CREATE, att, after={"project": project.pk, "name": original, "size": att.size},
+           request=request)
+    messages.success(request, "파일을 첨부했습니다.")
+    return redirect("projects:detail", pk=pk)
+
+
+@login_required
+def attachment_download(request, pk):
+    att = get_object_or_404(Attachment.objects.select_related("project"), pk=pk)
+    if not can_view(request.user, att.project):
+        raise Http404
+    try:
+        fh = att.file.open("rb")
+    except FileNotFoundError:
+        raise Http404
+    return FileResponse(fh, as_attachment=True, filename=att.original_name)

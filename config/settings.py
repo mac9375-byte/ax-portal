@@ -135,6 +135,10 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# 업로드 파일: URL로 직접 서비스하지 않는다. projects:attachment_download 뷰로만 내려준다.
+MEDIA_ROOT = os.environ.get("MEDIA_ROOT", str(BASE_DIR / "media"))
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # 파일 제외 요청 본문 한도. 파일 크기는 projects.uploads가 검사한다.
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
