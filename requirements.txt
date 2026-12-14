@@ -1,0 +1,5 @@
+Django>=5.0,<6.0
+psycopg[binary]>=3.1
+openpyxl>=3.1
+# 선택: AD(LDAP) 연동 서버에서만 설치 (python-ldap 컴파일 필요, Windows 개발 환경에서는 생략)
+django-auth-ldap>=5.0
