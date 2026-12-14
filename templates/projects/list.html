@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}과제 목록{% endblock %}
+{% block content %}
+<h1>과제 목록</h1>
+<form method="get">
+  <select name="division"><option value="">전체 분야</option>
+    {% for d in divisions %}<option value="{{ d.pk }}" {% if params.division == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <select name="status"><option value="">전체 상태</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if params.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="tech_type"><option value="">전체 기술</option>
+    {% for t in tech_types %}<option value="{{ t.pk }}" {% if params.tech_type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  <input type="date" name="from" value="{{ params.from }}"> ~ <input type="date" name="to" value="{{ params.to }}">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="검색어">
+  <button type="submit">검색</button>
+</form>
+<table>
+  <tr><th>과제명</th><th>분야</th><th>상태</th><th>제안자</th><th>등록일</th></tr>
+  {% for p in page_obj %}
+  <tr>
+    <td><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></td>
+    <td>{{ p.division.name }}</td><td>{{ p.get_status_display }}</td>
+    <td>{{ p.proposer.get_full_name|default:p.proposer.username }}</td><td>{{ p.created_at|date:"Y-m-d" }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="5">과제가 없습니다.</td></tr>{% endfor %}
+</table>
+<p>
+  {% if page_obj.has_previous %}<a href="?{{ querystring }}&page={{ page_obj.previous_page_number }}">이전</a>{% endif %}
+  {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+  {% if page_obj.has_next %}<a href="?{{ querystring }}&page={{ page_obj.next_page_number }}">다음</a>{% endif %}
+</p>
+{% endblock %}

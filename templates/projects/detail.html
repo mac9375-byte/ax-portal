@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block content %}
+<h1>{{ project.title }} <small>[{{ project.get_status_display }}]</small></h1>
+{% if project.is_deleted %}<p class="msg error">삭제된 과제입니다.</p>{% endif %}
+{% if can_edit %}<p><a href="{% url 'projects:edit' project.pk %}">수정</a></p>{% endif %}
+
+<div class="box">
+  <h2>기본 정보</h2>
+  <p>분야: {{ project.division.name }} / 제안자: {{ project.proposer.get_full_name|default:project.proposer.username }}
+     / 기술 유형: {{ project.tech_type|default:"—" }}</p>
+  <p>담당자: {% for u in assignees %}{{ u.get_full_name|default:u.username }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</p>
+  <h3>현재 문제</h3><p>{{ project.as_is|linebreaksbr }}</p>
+  <h3>개선안</h3><p>{{ project.to_be|linebreaksbr }}</p>
+</div>
+
+<div class="box">
+  <h2>기대 효과</h2>
+  <p>월 예상 절감 시간: {{ project.expected_hours_per_month|default_if_none:"—" }} / 연 예상 절감 비용: {{ project.expected_cost_per_year|default_if_none:"—" }}</p>
+  <p>목표일: {{ project.target_date|default_if_none:"—" }} / 완료일: {{ project.completed_date|default_if_none:"—" }}</p>
+  <p>정성 효과: {{ project.qualitative_effect|default:"—"|linebreaksbr }}</p>
+</div>
+
+<div class="box">
+  <h2>상태 이력</h2>
+  <ul>
+    {% for h in history %}
+    <li>{{ h.created_at|date:"Y-m-d H:i" }} {{ h.get_from_status_display }} → {{ h.get_to_status_display }}
+        ({{ h.actor.get_full_name|default:h.actor.username }}){% if h.reason %} : {{ h.reason }}{% endif %}</li>
+    {% empty %}<li>이력이 없습니다.</li>{% endfor %}
+  </ul>
+  {% if buttons %}
+  <form method="post" action="{% url 'projects:transition' project.pk %}">{% csrf_token %}
+    <input type="text" name="reason" placeholder="사유(반려·보류·종료 시 필수)">
+    {% for value, label in buttons %}<button type="submit" name="to_status" value="{{ value }}">{{ label }}</button>{% endfor %}
+  </form>
+  {% endif %}
+</div>
+
+<div class="box"><h2>진행 메모</h2><p>(준비 중)</p></div>
+<div class="box"><h2>첨부파일</h2><p>(준비 중)</p></div>
+<div class="box"><h2>효과 실적</h2><p>(준비 중)</p></div>
+
+{% if is_portal_admin and not project.is_deleted %}
+<form method="post" action="{% url 'projects:delete' project.pk %}" onsubmit="return confirm('이 과제를 삭제하시겠습니까?');">{% csrf_token %}
+  <button type="submit">과제 삭제</button>
+</form>
+{% endif %}
+{% endblock %}
