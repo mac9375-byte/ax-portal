@@ -24,7 +24,7 @@ admin은 `is_staff=True`인 사용자만 들어갈 수 있다. "관리자" 그�
 - Windows: `waitress`(`pip install waitress`, requirements.txt에는 넣지 않았다. 배포 서버에서 별도 설치) +
   IIS(ARR) 또는 nginx 리버스 프록시. 실행: `python -m waitress --listen=127.0.0.1:8000 config.wsgi:application`
 - Linux: `gunicorn config.wsgi:application`(역시 별도 설치) + nginx.
-- 정적 파일: `python manage.py collectstatic` 후 프록시가 서비스한다(`STATIC_ROOT`는 배포 시 지정 필요).
+- 정적 파일: `python manage.py collectstatic` 후 프록시가 서비스한다(`STATIC_ROOT` 환경변수로 경로 지정, 기본 `staticfiles/`).
 - 프록시는 HTTPS를 종료하고 `X-Forwarded-Proto`를 **반드시 설정(클라이언트 값 덮어쓰기)** 한다.
   `SECURE_PROXY_SSL_HEADER`가 이 헤더를 신뢰한다.
 - 첨부 20MB 제한을 위해 프록시 본문 한도를 25MB 정도로 둔다: nginx `client_max_body_size 25m;`,
@@ -49,8 +49,9 @@ python manage.py runserver
 | `DJANGO_ENV` | (없음) | `production`이면 기본(개발용) `SECRET_KEY`로는 기동하지 않는다 |
 | `SECRET_KEY` | 개발용 값 | 운영 필수. 50자 이상 무작위 |
 | `DEBUG` | `0` | `1`이면 디버그. 운영에서는 설정하지 않는다 |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | 쉼표 구분 |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | 쉼표 구분. 운영에서도 로컬 헬스 프로브용으로 `127.0.0.1`,`localhost`를 포함한다 |
 | `POSTGRES_DB` `POSTGRES_USER` `POSTGRES_PASSWORD` `POSTGRES_HOST` `POSTGRES_PORT` | - / - / - / localhost / 5432 | `POSTGRES_DB`가 없으면 SQLite(개발 전용) |
+| `STATIC_ROOT` | `<프로젝트>/staticfiles` | `collectstatic` 출력 경로(프록시가 서비스) |
 | `MEDIA_ROOT` | `<프로젝트>/media` | 첨부파일 저장 경로 |
 | `SITE_URL` | `http://localhost:8000` | 메일 본문 링크의 기준 주소 |
 | `EMAIL_HOST` `EMAIL_PORT` `EMAIL_HOST_USER` `EMAIL_HOST_PASSWORD` `EMAIL_USE_TLS` `DEFAULT_FROM_EMAIL` | - / 25 / - / - / 0 / ax-portal@localhost | `EMAIL_HOST` 미설정 시 콘솔 출력 |
@@ -75,7 +76,7 @@ python manage.py runserver
 ## 작업 스케줄러 (Windows)
 
 `.bat/.cmd` 대신 실행 파일(`.exe`)을 직접 등록하고, 동작 폴더(시작 위치)를 프로젝트 루트로 지정한다.
-환경변수는 시스템 환경변수 또는 서비스 계정 환경에 설정한다.
+환경변수는 반드시 시스템(머신) 수준 환경변수로 설정한다(사용자 수준 변수는 스케줄러 작업에 전달되지 않을 수 있다).
 
 1. 일 1회 백업 (매일 02:00)
    - 프로그램: `powershell.exe`
@@ -95,6 +96,7 @@ python manage.py runserver
 전산팀 메일/메신저로 알린다. 모니터가 없으면 작업 스케줄러에 `powershell.exe`로
 `-Command "if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/healthz).StatusCode -ne 200) { exit 1 }"`를
 5분 간격으로 등록하고 실패 시 메일 전송 작업을 연결한다.
+`ALLOWED_HOSTS`에 `127.0.0.1`이 있어야 하며, `/healthz`는 `SECURE_SSL_REDIRECT`에서 제외되어 HTTP로 호출해도 301이 되지 않는다.
 
 ## 복구 절차
 

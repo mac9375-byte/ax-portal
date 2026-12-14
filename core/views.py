@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth.decorators import login_required
 from django.db import connection
 from django.db.models import Count, Q
@@ -7,6 +9,7 @@ from django.views.decorators.http import require_GET
 
 from projects.models import Project, Status
 
+logger = logging.getLogger(__name__)
 
 @login_required
 def home(request):
@@ -36,5 +39,6 @@ def healthz(request):
             cursor.execute("SELECT 1")
             cursor.fetchone()
     except Exception:
+        logger.exception("healthz: DB check failed")
         return HttpResponse("db error", status=503, content_type="text/plain")
     return HttpResponse("ok", content_type="text/plain")

@@ -142,6 +142,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = os.environ.get("STATIC_ROOT") or BASE_DIR / "staticfiles"
 
 # 업로드 파일: URL로 직접 서비스하지 않는다. projects:attachment_download 뷰로만 내려준다.
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT", str(BASE_DIR / "media"))
@@ -199,4 +200,5 @@ if not DEBUG:
     # 리버스 프록시가 X-Forwarded-Proto를 반드시 설정해야 한다(클라이언트 값은 프록시가 덮어써야 함).
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "0"))
+    SECURE_REDIRECT_EXEMPT = [r"^healthz$"]  # 로컬 헬스 프로브는 HTTP 허용
     SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "0") == "1"

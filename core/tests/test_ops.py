@@ -42,3 +42,14 @@ class SecuritySettingsTests(TestCase):
         from django.conf import settings
         self.assertEqual(settings.SESSION_COOKIE_AGE, 8 * 3600)
         self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
+
+
+class HealthzProbeTests(TestCase):
+    @override_settings(SECURE_SSL_REDIRECT=True, SECURE_REDIRECT_EXEMPT=[r"^healthz$"])
+    def test_healthz_not_redirected_to_https(self):
+        self.assertEqual(self.client.get("/healthz").status_code, 200)
+
+    def test_healthz_logs_db_failure(self):
+        with mock.patch("django.db.connection.cursor", side_effect=OperationalError("x")):
+            with self.assertLogs("core.views", level="ERROR"):
+                self.client.get("/healthz")

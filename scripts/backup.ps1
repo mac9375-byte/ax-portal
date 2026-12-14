@@ -20,14 +20,19 @@ try {
     New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
 
     $dump = Join-Path $BackupDir "ax_$stamp.dump"
-    & pg_dump -Fc -h $PgHost -U $PgUser -f $dump $PgDatabase
-    if ($LASTEXITCODE -ne 0) { throw "pg_dump 실패 (exit $LASTEXITCODE)" }
+    $tmp = "$dump.tmp"
+    & pg_dump -w -Fc -h $PgHost -U $PgUser -f $tmp $PgDatabase
+    if ($LASTEXITCODE -ne 0) {
+        Remove-Item -Force -ErrorAction SilentlyContinue $tmp
+        throw "pg_dump 실패 (exit $LASTEXITCODE)"
+    }
+    Move-Item -Force -Path $tmp -Destination $dump
 
-    if (Test-Path $MediaRoot) {
+    if ((Test-Path $MediaRoot) -and (Get-ChildItem $MediaRoot -Force | Select-Object -First 1)) {
         $zip = Join-Path $BackupDir "media_$stamp.zip"
         Compress-Archive -Path (Join-Path $MediaRoot "*") -DestinationPath $zip -Force
     } else {
-        Write-Warning "MEDIA_ROOT($MediaRoot)가 없어 첨부파일 백업을 건너뜁니다."
+        Write-Output "MEDIA_ROOT($MediaRoot)가 없거나 비어 있어 첨부파일 백업을 건너뜁니다."
     }
 
     $limit = (Get-Date).AddDays(-$KeepDays)
@@ -37,6 +42,6 @@ try {
     Write-Output "백업 완료: $dump"
     exit 0
 } catch {
-    Write-Error $_.Exception.Message
+    [Console]::Error.WriteLine($_.Exception.Message)
     exit 1
 }
