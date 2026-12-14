@@ -5,7 +5,7 @@ from audit.models import Action
 from audit.services import record
 
 ROLE_FIELDS = {"is_active", "is_staff", "is_superuser", "division"}
-M2M_FIELDS = ("groups", "user_permissions")
+M2M_FIELDS = ("groups", "user_permissions", "permissions")
 SECRET_FIELDS = {"password"}
 
 
@@ -53,7 +53,8 @@ class AuditedAdminMixin:
             before = {k: before[k] for k in after}
         if not after:
             return
-        is_role = obj._meta.model_name == "user" and bool(ROLE_FIELDS & set(after))
+        is_role = obj._meta.model_name == "group" or (
+            obj._meta.model_name == "user" and bool(ROLE_FIELDS & set(after)))
         record(request.user, Action.ROLE_CHANGE if is_role else Action.MASTER_CHANGE,
                target=obj, before=before, after=after, request=request)
 

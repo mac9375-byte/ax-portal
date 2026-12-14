@@ -31,10 +31,12 @@ def index(request):
     start = _parse_date(request.GET.get("from"))
     end = _parse_date(request.GET.get("to"))
     include_closed = (request.GET.getlist("include_closed") or ["1"])[-1] != "0"
-    rows = division_metrics(start, end, include_closed)
+    include_rejected = (request.GET.getlist("include_rejected") or ["1"])[-1] != "0"
+    rows = division_metrics(start, end, include_closed, include_rejected)
     threshold = DashboardSetting.get().threshold
     flags = flag_divisions(rows, threshold)
-    statuses = [s for s in Status if include_closed or s != Status.CLOSED]
+    statuses = [s for s in Status if (include_closed or s != Status.CLOSED)
+                and (include_rejected or s != Status.REJECTED)]
     max_count = max((n for r in rows for n in r.by_status.values()), default=0)
     matrix = [{
         "row": r,
@@ -47,6 +49,7 @@ def index(request):
     return render(request, "dashboard/index.html", {
         "rows": rows, "matrix": matrix, "statuses": statuses, "threshold": threshold,
         "start": start, "end": end, "include_closed": include_closed,
+        "include_rejected": include_rejected,
         "trend": {"labels": labels, "datasets": datasets},
     })
 
@@ -54,7 +57,7 @@ def index(request):
 @login_required
 def approvals(request):
     _admin_only(request)
-    projects = (Project.active.filter(status=Status.REVIEW)
+    projects = (Project.active.filter(status__in=[Status.PROPOSED, Status.REVIEW])
                 .select_related("division", "proposer").order_by("created_at"))
     return render(request, "dashboard/approval_queue.html", {"projects": projects})
 

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}승인 대기{% endblock %}
 {% block content %}
-<h1>승인 대기 (검토중)</h1>
+<h1>승인 대기 (제안·검토중)</h1>
 <table>
-  <thead><tr><th>과제명</th><th>분야</th><th>제안자</th><th>등록일</th></tr></thead>
+  <thead><tr><th>과제명</th><th>상태</th><th>분야</th><th>제안자</th><th>등록일</th></tr></thead>
   <tbody>
   {% for p in projects %}
-    <tr><td><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></td><td>{{ p.division.name }}</td>
+    <tr><td><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></td><td>{{ p.get_status_display }}</td><td>{{ p.division.name }}</td>
       <td>{{ p.proposer.get_full_name|default:p.proposer.username }}</td><td>{{ p.created_at|date:"Y-m-d" }}</td></tr>
-  {% empty %}<tr><td colspan="4">대기 중인 과제가 없습니다.</td></tr>
+  {% empty %}<tr><td colspan="5">대기 중인 과제가 없습니다.</td></tr>
   {% endfor %}
   </tbody>
 </table>

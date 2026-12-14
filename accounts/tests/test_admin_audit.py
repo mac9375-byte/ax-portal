@@ -93,3 +93,50 @@ class AdminAuditTests(TestCase):
         request.user = self.root
         for model in (User, Division, TechType):
             self.assertFalse(admin.site._registry[model].has_delete_permission(request), model)
+
+
+class GroupAdminAuditTests(TestCase):
+    def setUp(self):
+        self.root = User.objects.create_superuser("root2", password="pw-test-1234")
+        self.client.force_login(self.root)
+
+    def test_group_rename_logged_and_delete_disabled(self):
+        g = Group.objects.create(name="옛이름")
+        resp = self.client.post(reverse("admin:auth_group_change", args=[g.pk]), {"name": "새이름"})
+        self.assertEqual(resp.status_code, 302)
+        log = AuditLog.objects.get(action=Action.ROLE_CHANGE, target_type="auth.group")
+        self.assertEqual((log.before, log.after), ({"name": "옛이름"}, {"name": "새이름"}))
+        req = RequestFactory().get("/")
+        req.user = self.root
+        self.assertFalse(admin.site._registry[Group].has_delete_permission(req))
+
+    def test_group_permission_change_logged(self):
+        from django.contrib.auth.models import Permission
+        g = Group.objects.create(name="g")
+        perm = Permission.objects.get(codename="view_auditlog")
+        resp = self.client.post(reverse("admin:auth_group_change", args=[g.pk]),
+                                {"name": "g", "permissions": [perm.pk]})
+        self.assertEqual(resp.status_code, 302)
+        log = AuditLog.objects.get(action=Action.ROLE_CHANGE, target_type="auth.group")
+        self.assertEqual(log.after["permissions"], ["view_auditlog"])
+
+
+class PasswordChangeAuditTests(TestCase):
+    def test_admin_password_change_logged_without_value(self):
+        root = User.objects.create_superuser("root3", password="pw-test-1234")
+        target = User.objects.create_user("lee", password="old-pw-1234")
+        self.client.force_login(root)
+        resp = self.client.post(reverse("admin:auth_user_password_change", args=[target.pk]),
+                                {"password1": "Brand-new-pw-98", "password2": "Brand-new-pw-98"})
+        self.assertEqual(resp.status_code, 302)
+        log = AuditLog.objects.get(action=Action.ROLE_CHANGE, target_id=str(target.pk))
+        self.assertEqual(log.after, {"password_changed": True})
+        self.assertNotIn("Brand-new", str(log.before) + str(log.after))
+
+    def test_failed_password_change_not_logged(self):
+        root = User.objects.create_superuser("root4", password="pw-test-1234")
+        target = User.objects.create_user("park", password="old-pw-1234")
+        self.client.force_login(root)
+        self.client.post(reverse("admin:auth_user_password_change", args=[target.pk]),
+                         {"password1": "a", "password2": "b"})
+        self.assertFalse(AuditLog.objects.filter(target_id=str(target.pk)).exists())

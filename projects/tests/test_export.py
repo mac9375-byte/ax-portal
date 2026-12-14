@@ -33,6 +33,16 @@ class ExportViewTests(TestCase):
         ws = load_workbook(BytesIO(resp.content)).active
         return [[c.value for c in row] for row in ws.iter_rows()]
 
+    def test_illegal_control_chars_stripped(self):
+        self.assertEqual(safe_cell("a\x0bb"), "ab")
+        self.assertEqual(safe_cell("\x0b=x"), "'=x")
+
+    def test_export_with_control_char_title(self):
+        make_project(title="a\x0bb", division=self.div, proposer=self.user)
+        r = self.client.get(reverse("projects:export"))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self._rows(r)[1][0], "ab")
+
     def test_requires_login(self):
         self.client.logout()
         self.assertEqual(self.client.get(reverse("projects:export")).status_code, 302)

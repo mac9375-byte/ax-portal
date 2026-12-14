@@ -35,8 +35,8 @@ def _period_projects(start, end):
 
 
 def division_metrics(start: date | None = None, end: date | None = None,
-                     include_closed: bool = True) -> list[DivisionMetrics]:
-    # include_closed는 total/by_status 표시에만 적용한다.
+                     include_closed: bool = True, include_rejected: bool = True) -> list[DivisionMetrics]:
+    # include_closed/include_rejected는 total/by_status 표시에만 적용한다.
     # conversion(운영+종료 분자)과 participation은 종료 과제를 빼면 의미가 깨지므로 기간 내 전체 상태로 계산한다.
     counts = defaultdict(lambda: defaultdict(int))
     proposers = defaultdict(set)
@@ -58,7 +58,8 @@ def division_metrics(start: date | None = None, end: date | None = None,
         denom = all_total - c.get(Status.REJECTED, 0)
         conversion = (c.get(Status.OPERATING, 0) + c.get(Status.CLOSED, 0)) / denom if denom else None
         participation = len(proposers.get(div.pk, ())) / div.headcount if div.headcount else None
-        shown = {s: n for s, n in c.items() if include_closed or s != Status.CLOSED}
+        shown = {s: n for s, n in c.items() if (include_closed or s != Status.CLOSED)
+                 and (include_rejected or s != Status.REJECTED)}
         eff = effects.get(div.pk)
         rows.append(DivisionMetrics(
             division=div, total=sum(shown.values()), by_status=shown, conversion=conversion,

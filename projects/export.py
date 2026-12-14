@@ -1,5 +1,6 @@
 from django.utils import timezone
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 HEADERS = ["과제명", "분야", "상태", "제안자", "담당자", "기술유형",
            "기대 월 절감시간", "기대 연 절감비용", "등록일", "목표일", "완료일"]
@@ -7,6 +8,8 @@ HEADERS = ["과제명", "분야", "상태", "제안자", "담당자", "기술유
 
 def safe_cell(value):
     """수식 주입 방지: = + - @ 로 시작하는 문자열 앞에 '를 붙인다."""
+    if isinstance(value, str):
+        value = ILLEGAL_CHARACTERS_RE.sub("", value)
     if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
         return "'" + value
     return value

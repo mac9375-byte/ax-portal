@@ -90,15 +90,17 @@ class QueueTests(TestCase):
     def setUp(self):
         self.client.force_login(admin_user())
 
-    def test_approval_queue_review_only_oldest_first(self):
+    def test_approval_queue_proposed_and_review_oldest_first(self):
         a = make_project(title="먼저", status=Status.REVIEW)
         b = make_project(title="나중", status=Status.REVIEW)
-        make_project(title="제안상태", status=Status.PROPOSED)
+        c = make_project(title="제안상태", status=Status.PROPOSED)
+        make_project(title="운영중", status=Status.OPERATING)
         make_project(title="삭제됨", status=Status.REVIEW, is_deleted=True)
         r = self.client.get(reverse("dashboard:approvals"))
-        self.assertEqual([p.pk for p in r.context["projects"]], [a.pk, b.pk])
+        self.assertEqual([p.pk for p in r.context["projects"]], [a.pk, b.pk, c.pk])
         self.assertContains(r, reverse("projects:detail", args=[a.pk]))
-        self.assertNotContains(r, "제안상태")
+        self.assertNotContains(r, "운영중")
+        self.assertNotContains(r, "삭제됨")
 
     def test_missing_effects_lists_projects(self):
         from unittest import mock
@@ -122,3 +124,26 @@ class SettingAuditTests(TestCase):
         log = AuditLog.objects.get(action=Action.MASTER_CHANGE)
         self.assertEqual(log.before, {"threshold": "0.50"})
         self.assertEqual(log.after, {"threshold": "0.70"})
+
+
+class ApprovalStatusTests(TestCase):
+    def test_proposed_listed_with_review(self):
+        self.client.force_login(admin_user())
+        p = make_project(title="제안상태과제", status=Status.PROPOSED)
+        r = self.client.get(reverse("dashboard:approvals"))
+        self.assertIn(p.pk, [x.pk for x in r.context["projects"]])
+        self.assertContains(r, "상태")
+
+
+class IncludeRejectedViewTests(TestCase):
+    def test_include_rejected_like_browser_submit(self):
+        self.client.force_login(admin_user())
+        d = make_division()
+        make_project(division=d, status=Status.REJECTED)
+
+        def total(qs):
+            r = self.client.get(reverse("dashboard:index") + qs)
+            return next(x for x in r.context["rows"] if x.division.pk == d.pk).total
+        self.assertEqual(total("?include_rejected=0"), 0)
+        self.assertEqual(total("?include_rejected=0&include_rejected=1"), 1)
+        self.assertEqual(total(""), 1)

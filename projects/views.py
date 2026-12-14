@@ -17,11 +17,13 @@ from .export import build_workbook
 from .forms import EffectForm, ProjectEditForm, ProjectProposeForm
 from .models import Attachment, Comment, EffectRecord, Project, Status, TechType
 from .permissions import can_edit, can_transition, can_view
-from .quarters import quarter_of
+from .quarters import previous_quarter
 from .services import TransitionError, allowed_targets, transition
 from .uploads import clean_name, safe_stored_name, validate_upload
 
 
+REASON_MAX = 1000
+COMMENT_MAX = 5000
 EFFECT_STATUSES = (Status.OPERATING, Status.CLOSED)
 
 
@@ -104,7 +106,7 @@ def project_detail(request, pk):
         "attachments": project.attachments.select_related("uploaded_by"),
         "effects": project.effects.order_by("-year", "-quarter"),
         "effect_open": project.status in EFFECT_STATUSES,
-        "effect_defaults": dict(zip(("year", "quarter"), quarter_of(timezone.localdate()))),
+        "effect_defaults": dict(zip(("year", "quarter"), previous_quarter(timezone.localdate()))),
     })
 
 
@@ -133,8 +135,12 @@ def project_edit(request, pk):
 @require_POST
 def project_transition(request, pk):
     project = _get_viewable(request, pk)
+    reason = request.POST.get("reason", "").replace("\x00", "")
+    if len(reason) > REASON_MAX:
+        messages.error(request, f"사유는 {REASON_MAX}자 이하로 입력하세요.")
+        return redirect("projects:detail", pk=pk)
     try:
-        transition(project, request.POST.get("to_status", ""), request.user, request.POST.get("reason", ""))
+        transition(project, request.POST.get("to_status", ""), request.user, reason)
         messages.success(request, "상태를 변경했습니다.")
     except TransitionError as e:
         messages.error(request, str(e))
@@ -162,8 +168,10 @@ def project_delete(request, pk):
 @require_POST
 def comment_add(request, pk):
     project = _get_viewable(request, pk)
-    body = request.POST.get("body", "").strip()
-    if body:
+    body = request.POST.get("body", "").replace("\x00", "").strip()
+    if len(body) > COMMENT_MAX:
+        messages.error(request, f"메모는 {COMMENT_MAX}자 이하로 입력하세요.")
+    elif body:
         Comment.objects.create(project=project, author=request.user, body=body)
     else:
         messages.error(request, "메모 내용을 입력하세요.")

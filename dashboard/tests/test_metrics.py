@@ -79,6 +79,16 @@ class MetricsTests(TestCase):
         self.assertNotIn("closed", no_closed.by_status)
         self.assertEqual(both.conversion, no_closed.conversion)
 
+    def test_include_rejected_toggle_affects_total_not_conversion(self):
+        d = make_division()
+        make_project(division=d, status=Status.OPERATING)
+        make_project(division=d, status=Status.REJECTED)
+        both = row(division_metrics(), d)
+        no_rej = row(division_metrics(include_rejected=False), d)
+        self.assertEqual((both.total, no_rej.total), (2, 1))
+        self.assertNotIn("rejected", no_rej.by_status)
+        self.assertEqual(both.conversion, no_rej.conversion)
+
     def test_effects_cumulative_regardless_of_period(self):
         d = make_division()
         p = make_project(division=d, status=Status.OPERATING)

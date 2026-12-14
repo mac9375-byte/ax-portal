@@ -2,6 +2,7 @@ from datetime import date
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from audit.models import Action, AuditLog
 from projects.models import EffectRecord, Status
@@ -82,3 +83,12 @@ class MissingEffectTests(TestCase):
         make_project(status=Status.OPERATING, completed_date=None)
         edge = make_project(status=Status.OPERATING, completed_date=date(2026, 3, 31))
         self.assertEqual(set(missing_effect_projects(today)), {missing, edge})
+
+
+class EffectDefaultsTests(TestCase):
+    def test_default_is_previous_quarter(self):
+        project = make_project(status=Status.OPERATING, completed_date=date(2026, 1, 5))
+        self.client.force_login(project.proposer)
+        r = self.client.get(reverse("projects:detail", args=[project.pk]))
+        year, q = previous_quarter(timezone.localdate())
+        self.assertEqual(r.context["effect_defaults"], {"year": year, "quarter": q})

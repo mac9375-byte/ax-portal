@@ -8,6 +8,8 @@
   <input type="date" name="to" value="{{ end|date:'Y-m-d' }}">
   <input type="hidden" name="include_closed" value="0">
   <label><input type="checkbox" name="include_closed" value="1" {% if include_closed %}checked{% endif %}> 종료 과제 포함</label>
+  <input type="hidden" name="include_rejected" value="0">
+  <label><input type="checkbox" name="include_rejected" value="1" {% if include_rejected %}checked{% endif %}> 반려 과제 포함</label>
   <button type="submit">조회</button>
   <small>개선 필요 기준: 전사 중앙값 × {{ threshold }} 미만 (admin &gt; 대시보드 설정에서 조정)</small>
 </form>

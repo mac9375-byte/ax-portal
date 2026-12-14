@@ -47,3 +47,9 @@ class LoginAuditTests(TestCase):
     def test_new_ldap_user_added_to_user_group(self):
         add_new_ldap_user_to_user_group(sender=None, user=self.u)
         self.assertTrue(self.u.groups.filter(name=USER_GROUP).exists())
+
+
+class LongUsernameTests(TestCase):
+    def test_failed_login_username_truncated(self):
+        self.client.post(reverse("login"), {"username": "a" * 500, "password": "bad"})
+        self.assertEqual(len(AuditLog.objects.get(action=Action.LOGIN_FAILED).after["username"]), 150)

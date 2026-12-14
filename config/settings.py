@@ -188,6 +188,9 @@ EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "0") == "1"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "ax-portal@localhost")
 if not EMAIL_HOST:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# 리버스 프록시 IP(쉼표 구분). 이 주소에서 온 요청만 X-Forwarded-For 마지막 홉을 감사로그 IP로 쓴다.
+TRUSTED_PROXIES = [h.strip() for h in os.environ.get("TRUSTED_PROXIES", "").split(",") if h.strip()]
+
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
 
 # 운영 보안 설정 (DEBUG=False일 때 적용). 자세한 내용은 docs/deploy.md.

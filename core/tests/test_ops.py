@@ -53,3 +53,10 @@ class HealthzProbeTests(TestCase):
         with mock.patch("django.db.connection.cursor", side_effect=OperationalError("x")):
             with self.assertLogs("core.views", level="ERROR"):
                 self.client.get("/healthz")
+
+
+class AuthUrlTests(TestCase):
+    def test_only_login_logout_exposed(self):
+        self.assertEqual(self.client.get("/accounts/login/").status_code, 200)
+        for path in ("password_reset/", "password_change/", "reset/done/"):
+            self.assertEqual(self.client.get("/accounts/" + path).status_code, 404, path)

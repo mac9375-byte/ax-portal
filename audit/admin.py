@@ -6,6 +6,7 @@ from .models import AuditLog
 @admin.register(AuditLog)
 class AuditLogAdmin(admin.ModelAdmin):
     list_display = ("created_at", "actor", "action", "target_type", "target_id", "ip")
+    date_hierarchy = "created_at"
     list_filter = ("action", "created_at")
     search_fields = ("actor__username", "target_id")
 

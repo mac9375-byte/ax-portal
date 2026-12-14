@@ -16,6 +16,13 @@ REVOKE UPDATE, DELETE ON audit_auditlog FROM <app_user>;
 admin은 `is_staff=True`인 사용자만 들어갈 수 있다. "관리자" 그룹 사용자는 `is_staff`를 켜고,
 사용자·분야·기술 유형·대시보드 설정의 모델 권한을 주거나 superuser로 운영한다.
 `is_staff`가 없으면 관리자 그룹이어도 admin에 접근할 수 없다.
+superuser가 아닌 "관리자" 그룹 사용자에게는 아래 권한이 필요하다(admin > 그룹 > 관리자 > 권한 선택):
+`audit | 감사 로그 | Can view audit log`(`audit.view_auditlog`, 감사로그 조회),
+`accounts | 사용자 | Can view/change user`, `accounts | 분야 | Can view/change division`(및 추가 시 add),
+`projects | 기술 유형 | Can view/change/add tech type`,
+`dashboard | 대시보드 설정 | Can view/change dashboard setting`.
+절차: ① superuser로 admin 로그인 → ② 인증 및 권한 > 그룹 > "관리자" → ③ 위 권한을 선택해 저장 → ④ 대상 사용자에서 `is_staff` 체크 + 그룹 "관리자" 지정.
+그룹 이름·권한 변경도 감사로그(역할 변경)에 남고, 그룹 삭제는 막혀 있다.
 사용자·분야·기술 유형은 삭제하지 않고 `is_active`로 비활성화한다(admin 삭제는 막혀 있다).
 변경은 감사로그(역할 변경/기준정보 변경)에 남는다.
 
@@ -53,6 +60,7 @@ python manage.py runserver
 | `POSTGRES_DB` `POSTGRES_USER` `POSTGRES_PASSWORD` `POSTGRES_HOST` `POSTGRES_PORT` | - / - / - / localhost / 5432 | `POSTGRES_DB`가 없으면 SQLite(개발 전용) |
 | `STATIC_ROOT` | `<프로젝트>/staticfiles` | `collectstatic` 출력 경로(프록시가 서비스) |
 | `MEDIA_ROOT` | `<프로젝트>/media` | 첨부파일 저장 경로 |
+| `TRUSTED_PROXIES` | (빈 값) | 리버스 프록시 IP, 쉼표 구분. `REMOTE_ADDR`가 여기 있을 때만 `X-Forwarded-For`의 **마지막 홉**을 감사로그 IP로 쓴다. 비우면 항상 `REMOTE_ADDR`. 프록시는 `X-Forwarded-For`를 덮어쓰거나 접속자 IP를 끝에 덧붙여야 한다(클라이언트가 보낸 값을 그대로 전달하면 안 됨) |
 | `SITE_URL` | `http://localhost:8000` | 메일 본문 링크의 기준 주소 |
 | `EMAIL_HOST` `EMAIL_PORT` `EMAIL_HOST_USER` `EMAIL_HOST_PASSWORD` `EMAIL_USE_TLS` `DEFAULT_FROM_EMAIL` | - / 25 / - / - / 0 / ax-portal@localhost | `EMAIL_HOST` 미설정 시 콘솔 출력 |
 | `AUTH_LDAP_SERVER_URI` `AUTH_LDAP_BIND_DN` `AUTH_LDAP_BIND_PASSWORD` `AUTH_LDAP_USER_SEARCH_BASE` `AUTH_LDAP_USER_SEARCH_FILTER` | - | AD 연동 시에만(`requirements-ldap.txt` 설치) |

@@ -16,7 +16,7 @@ def on_login(sender, request, user, **kwargs):
 @receiver(user_login_failed)
 def on_login_failed(sender, credentials, request=None, **kwargs):
     # 비밀번호 등 나머지 credentials는 기록하지 않는다.
-    record(None, Action.LOGIN_FAILED, after={"username": credentials.get("username", "")}, request=request)
+    record(None, Action.LOGIN_FAILED, after={"username": str(credentials.get("username", ""))[:150]}, request=request)
 
 
 @receiver(user_logged_out)

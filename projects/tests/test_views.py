@@ -189,3 +189,62 @@ class DeleteTests(ViewBase):
         p = make_project()
         self.client.force_login(self.admin())
         self.assertEqual(self.client.get(reverse("projects:delete", args=[p.pk])).status_code, 405)
+
+
+class InputLimitTests(ViewBase):
+    def test_overlong_reason_rejected(self):
+        p = make_project()
+        self.client.force_login(self.admin())
+        r = self.client.post(reverse("projects:transition", args=[p.pk]),
+                             {"to_status": "review", "reason": "가" * 1001}, follow=True)
+        self.assertEqual(Project.objects.get(pk=p.pk).status, "proposed")
+        self.assertContains(r, "1000자")
+
+    def test_reason_nul_stripped(self):
+        p = make_project()
+        self.client.force_login(self.admin())
+        self.client.post(reverse("projects:transition", args=[p.pk]), {"to_status": "review", "reason": "a\x00b"})
+        self.assertEqual(StatusHistory.objects.get().reason, "ab")
+
+    def test_overlong_comment_rejected_and_nul_stripped(self):
+        from projects.models import Comment
+        p = make_project()
+        url = reverse("projects:comment_add", args=[p.pk])
+        r = self.client.post(url, {"body": "a" * 5001}, follow=True)
+        self.assertEqual(Comment.objects.count(), 0)
+        self.assertContains(r, "5000자")
+        self.client.post(url, {"body": "x\x00y"})
+        self.assertEqual(Comment.objects.get().body, "xy")
+
+
+class ActiveChoiceTests(ViewBase):
+    def test_propose_form_only_active_choices(self):
+        off = make_division(is_active=False)
+        TechType.objects.create(name="구형", is_active=False)
+        r = self.client.get(reverse("projects:create"))
+        f = r.context["form"]
+        self.assertNotIn(off, f.fields["division"].queryset)
+        self.assertNotIn("구형", [t.name for t in f.fields["tech_type"].queryset])
+        r = self.client.post(reverse("projects:create"),
+                             {"title": "t", "division": off.pk, "as_is": "a", "to_be": "b"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Project.objects.count(), 0)
+
+    def test_edit_keeps_current_inactive_values(self):
+        off = make_division(is_active=False)
+        old_t = TechType.objects.create(name="구형", is_active=False)
+        gone = make_user(is_active=False)
+        p = make_project(division=off, proposer=self.user, tech_type=old_t)
+        p.assignees.add(gone)
+        f = self.client.get(reverse("projects:edit", args=[p.pk])).context["form"]
+        self.assertIn(off, f.fields["division"].queryset)
+        self.assertIn(old_t, f.fields["tech_type"].queryset)
+        self.assertIn(gone, f.fields["assignees"].queryset)
+        other_off = make_division(is_active=False)
+        self.assertNotIn(other_off, f.fields["division"].queryset)
+
+    def test_edit_assignees_only_active(self):
+        gone = make_user(is_active=False)
+        p = make_project(division=self.div, proposer=self.user)
+        f = self.client.get(reverse("projects:edit", args=[p.pk])).context["form"]
+        self.assertNotIn(gone, f.fields["assignees"].queryset)

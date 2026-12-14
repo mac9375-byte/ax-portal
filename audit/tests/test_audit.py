@@ -1,6 +1,6 @@
 from django.contrib.admin.sites import site
 from django.contrib.auth import get_user_model
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 
 from audit.admin import AuditLogAdmin
 from audit.models import Action, AuditLog
@@ -40,3 +40,32 @@ class AuditLogTests(TestCase):
         self.assertFalse(ma.has_add_permission(req))
         self.assertFalse(ma.has_change_permission(req))
         self.assertFalse(ma.has_delete_permission(req))
+
+
+class ClientIpTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("bob", password="x")
+
+    def ip(self, **meta):
+        return record(self.user, Action.LOGIN, request=RequestFactory().get("/", **meta)).ip
+
+    def test_untrusted_remote_ignores_xff(self):
+        self.assertEqual(self.ip(REMOTE_ADDR="10.1.2.3", HTTP_X_FORWARDED_FOR="9.9.9.9"), "10.1.2.3")
+
+    @override_settings(TRUSTED_PROXIES=["10.0.0.1"])
+    def test_trusted_proxy_uses_last_xff_hop(self):
+        self.assertEqual(
+            self.ip(REMOTE_ADDR="10.0.0.1", HTTP_X_FORWARDED_FOR="6.6.6.6, 192.168.1.5 "), "192.168.1.5")
+
+    @override_settings(TRUSTED_PROXIES=["10.0.0.1"])
+    def test_trusted_proxy_invalid_xff_falls_back(self):
+        self.assertEqual(self.ip(REMOTE_ADDR="10.0.0.1", HTTP_X_FORWARDED_FOR="not-an-ip"), "10.0.0.1")
+
+    @override_settings(TRUSTED_PROXIES=["10.0.0.1"])
+    def test_trusted_proxy_without_xff(self):
+        self.assertEqual(self.ip(REMOTE_ADDR="10.0.0.1"), "10.0.0.1")
+
+
+class AuditAdminConfigTests(TestCase):
+    def test_date_hierarchy(self):
+        self.assertEqual(AuditLogAdmin.date_hierarchy, "created_at")
