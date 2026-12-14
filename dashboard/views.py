@@ -3,6 +3,7 @@ from datetime import date
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
+from django.utils import timezone
 
 from accounts.roles import is_portal_admin
 from projects.models import Project, Status
@@ -29,7 +30,7 @@ def index(request):
     _admin_only(request)
     start = _parse_date(request.GET.get("from"))
     end = _parse_date(request.GET.get("to"))
-    include_closed = request.GET.get("include_closed", "1") != "0"
+    include_closed = (request.GET.getlist("include_closed") or ["1"])[-1] != "0"
     rows = division_metrics(start, end, include_closed)
     threshold = DashboardSetting.get().threshold
     flags = flag_divisions(rows, threshold)
@@ -61,7 +62,7 @@ def approvals(request):
 @login_required
 def missing_effects(request):
     _admin_only(request)
-    today = date.today()
+    today = timezone.localdate()
     year, q = previous_quarter(today)
     projects = (missing_effect_projects(today).select_related("division", "proposer")
                 .prefetch_related("assignees"))

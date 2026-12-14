@@ -69,6 +69,17 @@ class DashboardTests(TestCase):
         r = self.client.get(reverse("dashboard:index"), {"from": "2999-01-01"})
         self.assertEqual(r.context["rows"][0].total, 0)
 
+    def test_include_closed_like_browser_submit(self):
+        d = make_division()
+        make_project(division=d, status=Status.CLOSED)
+
+        def total(qs):
+            r = self.client.get(reverse("dashboard:index") + qs)
+            return next(x for x in r.context["rows"] if x.division.pk == d.pk).total
+        self.assertEqual(total("?include_closed=0"), 0)
+        self.assertEqual(total("?include_closed=0&include_closed=1"), 1)
+        self.assertEqual(total(""), 1)
+
     def test_chart_data_json_script(self):
         make_project()
         self.assertContains(self.client.get(reverse("dashboard:index")), 'id="trend-data"')
@@ -91,8 +102,8 @@ class QueueTests(TestCase):
     def test_missing_effects_lists_projects(self):
         from unittest import mock
         p = make_project(title="미입력과제", status=Status.OPERATING, completed_date=date(2026, 1, 5))
-        with mock.patch("dashboard.views.date") as d:
-            d.today.return_value = date(2026, 4, 10)
+        with mock.patch("dashboard.views.timezone") as d:
+            d.localdate.return_value = date(2026, 4, 10)
             r = self.client.get(reverse("dashboard:missing_effects"))
         self.assertContains(r, "미입력과제")
         self.assertContains(r, "2026년 1분기")
