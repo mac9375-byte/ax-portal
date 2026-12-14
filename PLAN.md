@@ -560,3 +560,42 @@ def test_period_filter_by_created_at(self): ...
 
 - 2026-12-14 Task 9 완료(엑셀 다운로드, Ruling 11 반영). 1차 오픈(Task 1–9) 자동 테스트 결과: 88개 통과; 수동 시나리오 A: 미수행(사용자 확인 필요)
 - 2026-12-14 Task 14 완료(헬스체크·운영 보안 설정·backup.ps1·deploy.md). 2차 오픈(Task 10–14) 자동 테스트 결과: 144개 통과; 수동 시나리오 B·백업/복구 리허설: 미수행(운영 서버에서 사용자 확인 필요). waitress는 requirements 미포함(배포 서버에서 별도 설치).
+- 2026-12-14 최종 리뷰(전체 브랜치) → Important 4건 + 저비용 Minor 9건 수정(89ee304), 재리뷰 승인. 전체 자동 테스트 169개 통과, makemigrations/check 이상 없음.
+
+### 구현 중 설계자 판단(Ruling)
+1. git init·.gitignore는 착수 시 수행, 작업 브랜치 `ax-portal-impl`
+2. 목록 필터는 `projects/filters.py`의 `filter_projects()` 하나로 목록·엑셀이 공유
+3. 관리자 전용 과제 삭제(`projects:delete`, 소프트 삭제 + 감사)
+4. DashboardSetting 감사는 Task 13의 공통 mixin으로 통합
+5. `check --deploy`는 ERROR 0건 기준. HSTS·SSL redirect 경고는 환경변수로 켜며 deploy.md에 사유 기록 — 사내 HTTPS 여부 미확인
+6. 개발·테스트는 SQLite. PostgreSQL 고유 동작(select_for_update, REVOKE, jsonb)은 배포 리허설에서 확인 필요
+7. 가상환경은 `.venv`
+8. django-auth-ldap은 `requirements-ldap.txt`로 분리(Windows에서 python-ldap 빌드 불가). AD 서버에서만 설치
+9. Django 5.2 LTS로 고정
+10. 삭제된 과제는 관리자도 상태 전이 불가
+11. 재삭제 시 감사 중복 방지, 검색어 NUL·거대 정수 무시
+12. 최종 리뷰 Minor 9건을 병합 전에 함께 처리
+    - 비밀번호 재설정 URL 제거(계정은 관리자가 발급)
+    - 반려 포함/제외 토글 추가
+    - Group 관리 감사, 관리자 비밀번호 변경 감사 등
+13. 감사 IP는 `TRUSTED_PROXIES` 환경변수 기준. 신뢰 프록시 1단 가정
+
+### 남은 후속 항목(병합을 막지 않음)
+- 운영 확인 필요
+  - 수동 시나리오 A·B
+  - PostgreSQL 배포 리허설과 백업/복구 리허설
+  - AD 연동 실테스트(첫 AD 로그인마다 "사용자" 그룹이 다시 부여됨 — 권한 판정에는 영향 없음)
+- 데이터·감사 보강
+  - AuditLog.actor를 SET_NULL에서 PROTECT로 바꾸는 것 검토
+  - 자식 모델의 CASCADE 검토
+  - 업로드와 감사 기록을 한 트랜잭션으로 묶기
+  - 메모 작성 감사
+- 메일
+  - 과제명에 개행이 있으면 메일이 누락됨(로그만 남음)
+  - 수신자 조회가 try 밖에 있음
+  - 이메일 대소문자 중복
+  - 리마인더 재실행 시 재발송
+- 지표
+  - 참여율이 현재 인원 기준이라 100%를 넘을 수 있음
+  - 추이 차트는 포함/제외 토글을 반영하지 않음
+- 테스트 공백(작업별 리뷰 지적)과 스타일 정리(import 순서, E302 등)
