@@ -109,6 +109,19 @@ class ListTests(ViewBase):
         self.assertEqual(filter_projects({"from": "2999-01-01"}).count(), 0)
         self.assertEqual(filter_projects({"from": "2000-01-01", "to": "2999-01-01"}).count(), 2)
 
+    def test_filter_nul_in_q_does_not_error(self):
+        make_project(title="ab")
+        self.assertEqual(filter_projects({"q": "a\x00b"}).count(), 1)
+        self.assertEqual(filter_projects({"q": "\x00"}).count(), 1)
+        r = self.client.get(reverse("projects:list"), {"q": "a\x00b"})
+        self.assertEqual(r.status_code, 200)
+
+    def test_filter_ignores_out_of_range_or_nonpositive_ints(self):
+        make_project()
+        for k in ("division", "tech_type"):
+            for v in ("99999999999999999999", "0", "-1"):
+                self.assertEqual(filter_projects({k: v}).count(), 1, (k, v))
+
 
 class TransitionViewTests(ViewBase):
     def test_transition_post_illegal_shows_error_not_500(self):
@@ -163,6 +176,14 @@ class DeleteTests(ViewBase):
         self.assertRedirects(r, reverse("projects:list"))
         self.assertTrue(Project.objects.get(pk=p.pk).is_deleted)
         self.assertTrue(AuditLog.objects.filter(action=Action.DELETE).exists())
+
+    def test_delete_twice_audits_once(self):
+        p = make_project()
+        self.client.force_login(self.admin())
+        self.client.post(reverse("projects:delete", args=[p.pk]))
+        r = self.client.post(reverse("projects:delete", args=[p.pk]))
+        self.assertRedirects(r, reverse("projects:list"))
+        self.assertEqual(AuditLog.objects.filter(action=Action.DELETE).count(), 1)
 
     def test_delete_requires_post(self):
         p = make_project()

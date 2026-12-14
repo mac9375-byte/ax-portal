@@ -7,9 +7,10 @@ from .models import Project, Status
 
 def _int(value):
     try:
-        return int(value)
+        v = int(value)
     except (TypeError, ValueError):
         return None
+    return v if 0 < v <= 2**63 - 1 else None
 
 
 def _date(value):
@@ -32,6 +33,6 @@ def filter_projects(params):
         qs = qs.filter(created_at__date__gte=d)
     if d := _date(params.get("to")):
         qs = qs.filter(created_at__date__lte=d)
-    if q := (params.get("q") or "").strip():
+    if q := (params.get("q") or "").replace("\x00", "").strip():
         qs = qs.filter(Q(title__icontains=q) | Q(as_is__icontains=q) | Q(to_be__icontains=q))
     return qs

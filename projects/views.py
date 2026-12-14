@@ -1,7 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
+from django.utils import timezone
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -12,6 +13,7 @@ from audit.models import Action
 from audit.services import record
 
 from .filters import filter_projects
+from .export import build_workbook
 from .forms import ProjectEditForm, ProjectProposeForm
 from .models import Attachment, Comment, Project, Status, TechType
 from .permissions import can_edit, can_transition, can_view
@@ -50,6 +52,18 @@ def project_list(request):
         "statuses": Status.choices,
         "params": request.GET,
     })
+
+
+@login_required
+def project_export(request):
+    qs = filter_projects(request.GET)
+    count = qs.count()
+    filters = {k: v[0] if len(v) == 1 else v for k, v in request.GET.lists()}
+    record(request.user, Action.EXPORT, after={"filters": filters, "count": count}, request=request)
+    resp = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resp["Content-Disposition"] = f'attachment; filename="ax_projects_{timezone.localdate():%Y%m%d}.xlsx"'
+    build_workbook(qs).save(resp)
+    return resp
 
 
 @login_required
@@ -123,6 +137,9 @@ def project_delete(request, pk):
     if not is_portal_admin(request.user):
         raise PermissionDenied
     project = get_object_or_404(Project.objects, pk=pk)
+    if project.is_deleted:
+        messages.info(request, "이미 삭제된 과제입니다.")
+        return redirect("projects:list")
     project.is_deleted = True
     project.save(update_fields=["is_deleted", "updated_at"])
     record(request.user, Action.DELETE, project, before={"is_deleted": False},
