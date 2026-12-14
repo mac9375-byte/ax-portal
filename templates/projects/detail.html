@@ -66,7 +66,28 @@
   </form>
   {% endif %}
 </div>
-<div class="box"><h2>효과 실적</h2><p>(준비 중)</p></div>
+{% if effect_open %}
+<div class="box">
+  <h2>효과 실적</h2>
+  <table>
+    <tr><th>분기</th><th>절감 시간(h)</th><th>절감 비용(원)</th><th>메모</th></tr>
+    {% for e in effects %}
+    <tr><td>{{ e.year }}년 {{ e.quarter }}분기</td><td>{{ e.saved_hours }}</td><td>{{ e.saved_cost }}</td><td>{{ e.memo }}</td></tr>
+    {% empty %}<tr><td colspan="4">입력된 실적이 없습니다.</td></tr>{% endfor %}
+  </table>
+  {% if can_edit %}
+  <form method="post" action="{% url 'projects:effect_save' project.pk %}">{% csrf_token %}
+    <input type="number" name="year" value="{{ effect_defaults.year }}" min="2000" max="2100" required>년
+    <input type="number" name="quarter" value="{{ effect_defaults.quarter }}" min="1" max="4" required>분기
+    <input type="number" name="saved_hours" step="0.1" min="0" placeholder="절감 시간" required>
+    <input type="number" name="saved_cost" step="1" min="0" placeholder="절감 비용(원)" required>
+    <input type="text" name="memo" placeholder="메모">
+    <button type="submit">실적 저장</button>
+    <small>같은 분기를 다시 저장하면 갱신됩니다.</small>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
 
 {% if is_portal_admin and not project.is_deleted %}
 <form method="post" action="{% url 'projects:delete' project.pk %}" onsubmit="return confirm('이 과제를 삭제하시겠습니까?');">{% csrf_token %}

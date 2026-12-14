@@ -14,11 +14,15 @@ from audit.services import record
 
 from .filters import filter_projects
 from .export import build_workbook
-from .forms import ProjectEditForm, ProjectProposeForm
-from .models import Attachment, Comment, Project, Status, TechType
+from .forms import EffectForm, ProjectEditForm, ProjectProposeForm
+from .models import Attachment, Comment, EffectRecord, Project, Status, TechType
 from .permissions import can_edit, can_transition, can_view
+from .quarters import quarter_of
 from .services import TransitionError, allowed_targets, transition
 from .uploads import clean_name, safe_stored_name, validate_upload
+
+
+EFFECT_STATUSES = (Status.OPERATING, Status.CLOSED)
 
 
 def _get_viewable(request, pk):
@@ -98,6 +102,9 @@ def project_detail(request, pk):
         "can_edit": can_edit(request.user, project),
         "comments": project.comments.select_related("author"),
         "attachments": project.attachments.select_related("uploaded_by"),
+        "effects": project.effects.order_by("-year", "-quarter"),
+        "effect_open": project.status in EFFECT_STATUSES,
+        "effect_defaults": dict(zip(("year", "quarter"), quarter_of(timezone.localdate()))),
     })
 
 
@@ -198,3 +205,31 @@ def attachment_download(request, pk):
     except FileNotFoundError:
         raise Http404
     return FileResponse(fh, as_attachment=True, filename=att.original_name)
+
+
+def _effect_values(e):
+    return {"saved_hours": str(e.saved_hours), "saved_cost": e.saved_cost, "memo": e.memo}
+
+
+@login_required
+@require_POST
+def effect_save(request, pk):
+    project = _get_viewable(request, pk)
+    if not can_edit(request.user, project) or project.status not in EFFECT_STATUSES:
+        raise PermissionDenied
+    form = EffectForm(request.POST)
+    if not form.is_valid():
+        errors = " ".join(e for errs in form.errors.values() for e in errs)
+        messages.error(request, f"실적 입력값이 올바르지 않습니다. {errors}")
+        return redirect("projects:detail", pk=pk)
+    d = form.cleaned_data
+    old = EffectRecord.objects.filter(project=project, year=d["year"], quarter=d["quarter"]).first()
+    effect, _ = EffectRecord.objects.update_or_create(
+        project=project, year=d["year"], quarter=d["quarter"],
+        defaults={"saved_hours": d["saved_hours"], "saved_cost": d["saved_cost"],
+                  "memo": d["memo"], "entered_by": request.user})
+    record(request.user, Action.EFFECT_SAVE, effect,
+           before=_effect_values(old) if old else None,
+           after={"year": d["year"], "quarter": d["quarter"], **_effect_values(effect)}, request=request)
+    messages.success(request, "효과 실적을 저장했습니다.")
+    return redirect("projects:detail", pk=pk)

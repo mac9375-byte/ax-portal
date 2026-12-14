@@ -13,5 +13,6 @@ urlpatterns = [
     path("<int:pk>/delete/", views.project_delete, name="delete"),
     path("<int:pk>/comments/", views.comment_add, name="comment_add"),
     path("<int:pk>/attachments/", views.attachment_upload, name="attachment_upload"),
+    path("<int:pk>/effects/", views.effect_save, name="effect_save"),
     path("attachments/<int:pk>/", views.attachment_download, name="attachment_download"),
 ]
