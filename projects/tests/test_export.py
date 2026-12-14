@@ -77,3 +77,10 @@ class ExportViewTests(TestCase):
         make_project()
         ws = build_workbook(Project.active.all()).active
         self.assertEqual(ws.cell(2, 9).value.__class__.__name__, "datetime")
+
+    def test_export_audit_filters_whitelisted_and_nul_free(self):
+        make_project(title="ab")
+        r = self.client.get(reverse("projects:export") + "?q=a%00b&junk=x%00y&status=")
+        self.assertEqual(r.status_code, 200)
+        log = AuditLog.objects.get(action=Action.EXPORT)
+        self.assertEqual(log.after["filters"], {"q": "ab"})

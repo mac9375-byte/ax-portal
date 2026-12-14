@@ -54,11 +54,14 @@ def project_list(request):
     })
 
 
+EXPORT_FILTER_KEYS = ("q", "division", "status", "tech_type", "from", "to")
+
+
 @login_required
 def project_export(request):
     qs = filter_projects(request.GET)
     count = qs.count()
-    filters = {k: v[0] if len(v) == 1 else v for k, v in request.GET.lists()}
+    filters = {k: v for k in EXPORT_FILTER_KEYS if (v := request.GET.get(k, "").replace("\x00", ""))}
     record(request.user, Action.EXPORT, after={"filters": filters, "count": count}, request=request)
     resp = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     resp["Content-Disposition"] = f'attachment; filename="ax_projects_{timezone.localdate():%Y%m%d}.xlsx"'
