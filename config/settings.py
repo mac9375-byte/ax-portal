@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'accounts',
     'audit',
     'projects',
+    'dashboard',
     'core',
 ]
 
@@ -134,6 +135,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # 업로드 파일: URL로 직접 서비스하지 않는다. projects:attachment_download 뷰로만 내려준다.
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT", str(BASE_DIR / "media"))

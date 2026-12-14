@@ -23,5 +23,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('django.contrib.auth.urls')),
     path('projects/', include('projects.urls')),
+    path('dashboard/', include('dashboard.urls')),
     path('', core_views.home, name='home'),
 ]
