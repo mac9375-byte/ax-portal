@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AX Portal{% endblock %}</title>
+  <style>
+    body { font-family: "Malgun Gothic", sans-serif; margin: 0; color: #222; }
+    nav { background: #1f3a5f; padding: 10px 20px; display: flex; gap: 16px; align-items: center; }
+    nav a, nav button { color: #fff; text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
+    nav .spacer { flex: 1; }
+    main { padding: 20px; max-width: 1100px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/">AX Portal</a>
+    {% if user.is_authenticated %}
+      <a href="/projects/">과제 목록</a>
+      <a href="/projects/new/">신규 제안</a>
+      {% if is_portal_admin %}
+        <a href="/dashboard/">대시보드</a>
+        <a href="/dashboard/approvals/">승인 대기</a>
+        <a href="/admin/">admin</a>
+      {% endif %}
+      <span class="spacer"></span>
+      <span>{{ user.get_full_name|default:user.username }}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">로그아웃</button></form>
+    {% endif %}
+  </nav>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
