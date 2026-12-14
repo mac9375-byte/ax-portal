@@ -5,6 +5,7 @@ from audit.models import Action
 from audit.services import record
 
 from .models import Project, Status, StatusHistory
+from .notifications import notify_status_change
 from .permissions import can_transition
 
 
@@ -63,6 +64,7 @@ def transition(project, to_status, actor, reason="") -> StatusHistory:
         )
         record(actor, Action.STATUS_CHANGE, target=locked,
                before={"status": current}, after={"status": to_status})
+        transaction.on_commit(lambda: notify_status_change(history))
     project.status = locked.status
     project.completed_date = locked.completed_date
     return history
