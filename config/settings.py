@@ -24,7 +24,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-key-change-me")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DEBUG", "1") == "1"
+# 기본값은 꺼짐. 로컬 개발은 DEBUG=1 환경변수로 켠다(docs/deploy.md "로컬 개발").
+DEBUG = os.environ.get("DEBUG", "0") == "1"
+
+# DJANGO_ENV=production이면 개발용 SECRET_KEY로 기동하지 못하게 막는다.
+if os.environ.get("DJANGO_ENV") == "production" and SECRET_KEY == "dev-insecure-key-change-me":
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured("운영(DJANGO_ENV=production)에서는 SECRET_KEY 환경변수가 필요합니다.")
 
 ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
@@ -182,3 +188,15 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "ax-portal@localhost")
 if not EMAIL_HOST:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
+
+# 운영 보안 설정 (DEBUG=False일 때 적용). 자세한 내용은 docs/deploy.md.
+SESSION_COOKIE_AGE = 8 * 3600
+X_FRAME_OPTIONS = "DENY"
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    # 리버스 프록시가 X-Forwarded-Proto를 반드시 설정해야 한다(클라이언트 값은 프록시가 덮어써야 함).
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "0"))
+    SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "0") == "1"

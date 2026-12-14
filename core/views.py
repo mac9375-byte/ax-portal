@@ -1,6 +1,9 @@
 from django.contrib.auth.decorators import login_required
+from django.db import connection
 from django.db.models import Count, Q
+from django.http import HttpResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_GET
 
 from projects.models import Project, Status
 
@@ -24,3 +27,14 @@ def home(request):
     return render(request, "home.html", {
         "my_groups": my_groups, "division": division, "division_counts": division_counts,
     })
+
+
+@require_GET
+def healthz(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:
+        return HttpResponse("db error", status=503, content_type="text/plain")
+    return HttpResponse("ok", content_type="text/plain")
