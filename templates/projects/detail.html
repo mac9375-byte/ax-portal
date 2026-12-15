@@ -1,88 +1,97 @@
 {% extends "base.html" %}
 {% block title %}{{ project.title }}{% endblock %}
 {% block content %}
-<h1>{{ project.title }} <small>[{{ project.get_status_display }}]</small></h1>
+<div class="page-head">
+  <h1>{{ project.title }}</h1> <span class="pill s-{{ project.status }}">{{ project.get_status_display }}</span>
+  {% if can_edit %}<div class="actions"><a class="btn" href="{% url 'projects:edit' project.pk %}">수정</a></div>{% endif %}
+</div>
 {% if project.is_deleted %}<p class="msg error">삭제된 과제입니다.</p>{% endif %}
-{% if can_edit %}<p><a href="{% url 'projects:edit' project.pk %}">수정</a></p>{% endif %}
 
-<div class="box">
+<div class="card">
   <h2>기본 정보</h2>
-  <p>분야: {{ project.division.name }} / 제안자: {{ project.proposer.get_full_name|default:project.proposer.username }}
-     / 기술 유형: {{ project.tech_type|default:"—" }}</p>
-  <p>담당자: {% for u in assignees %}{{ u.get_full_name|default:u.username }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</p>
+  <dl class="info">
+    <dt>분야</dt><dd>{{ project.division.name }}</dd>
+    <dt>제안자</dt><dd>{{ project.proposer.get_full_name|default:project.proposer.username }}</dd>
+    <dt>기술 유형</dt><dd>{{ project.tech_type|default:"—" }}</dd>
+    <dt>담당자</dt><dd>{% for u in assignees %}{{ u.get_full_name|default:u.username }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+  </dl>
   <h3>현재 문제</h3><p>{{ project.as_is|linebreaksbr }}</p>
   <h3>개선안</h3><p>{{ project.to_be|linebreaksbr }}</p>
 </div>
 
-<div class="box">
+<div class="card">
   <h2>기대 효과</h2>
-  <p>월 예상 절감 시간: {{ project.expected_hours_per_month|default_if_none:"—" }} / 연 예상 절감 비용: {{ project.expected_cost_per_year|default_if_none:"—" }}</p>
-  <p>목표일: {{ project.target_date|default_if_none:"—" }} / 완료일: {{ project.completed_date|default_if_none:"—" }}</p>
-  <p>정성 효과: {{ project.qualitative_effect|default:"—"|linebreaksbr }}</p>
+  <dl class="info">
+    <dt>월 예상 절감 시간</dt><dd>{{ project.expected_hours_per_month|default_if_none:"—" }}</dd>
+    <dt>연 예상 절감 비용</dt><dd>{{ project.expected_cost_per_year|default_if_none:"—" }}</dd>
+    <dt>목표일</dt><dd>{{ project.target_date|default_if_none:"—" }}</dd>
+    <dt>완료일</dt><dd>{{ project.completed_date|default_if_none:"—" }}</dd>
+    <dt>정성 효과</dt><dd>{{ project.qualitative_effect|default:"—"|linebreaksbr }}</dd>
+  </dl>
 </div>
 
-<div class="box">
+<div class="card">
   <h2>상태 이력</h2>
-  <ul>
+  <ul class="list-plain">
     {% for h in history %}
-    <li>{{ h.created_at|date:"Y-m-d H:i" }} {{ h.get_from_status_display }} → {{ h.get_to_status_display }}
+    <li><span class="meta">{{ h.created_at|date:"Y-m-d H:i" }}</span> <span class="pill s-{{ h.from_status }}">{{ h.get_from_status_display }}</span> → <span class="pill s-{{ h.to_status }}">{{ h.get_to_status_display }}</span>
         ({{ h.actor.get_full_name|default:h.actor.username }}){% if h.reason %} : {{ h.reason }}{% endif %}</li>
     {% empty %}<li>이력이 없습니다.</li>{% endfor %}
   </ul>
   {% if buttons %}
-  <form method="post" action="{% url 'projects:transition' project.pk %}">{% csrf_token %}
-    <input type="text" name="reason" placeholder="사유(반려·보류·종료 시 필수)">
+  <form method="post" class="inline-form" action="{% url 'projects:transition' project.pk %}">{% csrf_token %}
+    <input type="text" name="reason" placeholder="사유(반려·보류·종료 시 필수)" style="flex:1; min-width:240px">
     {% for value, label in buttons %}<button type="submit" name="to_status" value="{{ value }}">{{ label }}</button>{% endfor %}
   </form>
   {% endif %}
 </div>
 
-<div class="box">
+<div class="card">
   <h2>진행 메모</h2>
-  <ul>
+  <ul class="list-plain">
     {% for c in comments %}
-    <li>{{ c.created_at|date:"Y-m-d H:i" }} {{ c.author.get_full_name|default:c.author.username }} : {{ c.body|linebreaksbr }}</li>
+    <li><span class="meta">{{ c.created_at|date:"Y-m-d H:i" }} · {{ c.author.get_full_name|default:c.author.username }}</span><br>{{ c.body|linebreaksbr }}</li>
     {% empty %}<li>메모가 없습니다.</li>{% endfor %}
   </ul>
   <form method="post" action="{% url 'projects:comment_add' project.pk %}">{% csrf_token %}
     <textarea name="body" rows="3" required></textarea>
-    <button type="submit">메모 등록</button>
+    <div class="form-actions" style="margin-top:8px"><button type="submit" class="primary">메모 등록</button></div>
   </form>
 </div>
 
-<div class="box">
+<div class="card">
   <h2>첨부파일</h2>
-  <ul>
+  <ul class="list-plain">
     {% for a in attachments %}
     <li><a href="{% url 'projects:attachment_download' a.pk %}">{{ a.original_name }}</a>
         ({{ a.size|filesizeformat }}, {{ a.uploaded_by.get_full_name|default:a.uploaded_by.username }}, {{ a.created_at|date:"Y-m-d" }})</li>
     {% empty %}<li>첨부파일이 없습니다.</li>{% endfor %}
   </ul>
   {% if can_edit %}
-  <form method="post" enctype="multipart/form-data" action="{% url 'projects:attachment_upload' project.pk %}">{% csrf_token %}
+  <form method="post" class="inline-form" enctype="multipart/form-data" action="{% url 'projects:attachment_upload' project.pk %}">{% csrf_token %}
     <input type="file" name="file" required>
-    <button type="submit">업로드</button>
+    <button type="submit" class="primary">업로드</button>
     <small>20MB 이하, pdf docx xlsx pptx hwp hwpx png jpg txt</small>
   </form>
   {% endif %}
 </div>
 {% if effect_open %}
-<div class="box">
+<div class="card">
   <h2>효과 실적</h2>
   <table>
     <tr><th>분기</th><th>절감 시간(h)</th><th>절감 비용(원)</th><th>메모</th></tr>
     {% for e in effects %}
     <tr><td>{{ e.year }}년 {{ e.quarter }}분기</td><td>{{ e.saved_hours }}</td><td>{{ e.saved_cost }}</td><td>{{ e.memo }}</td></tr>
-    {% empty %}<tr><td colspan="4">입력된 실적이 없습니다.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="4" class="empty">입력된 실적이 없습니다.</td></tr>{% endfor %}
   </table>
   {% if can_edit %}
-  <form method="post" action="{% url 'projects:effect_save' project.pk %}">{% csrf_token %}
+  <form method="post" class="inline-form" action="{% url 'projects:effect_save' project.pk %}">{% csrf_token %}
     <input type="number" name="year" value="{{ effect_defaults.year }}" min="2000" max="2100" required>년
     <input type="number" name="quarter" value="{{ effect_defaults.quarter }}" min="1" max="4" required>분기
     <input type="number" name="saved_hours" step="0.1" min="0" placeholder="절감 시간" required>
     <input type="number" name="saved_cost" step="1" min="0" placeholder="절감 비용(원)" required>
     <input type="text" name="memo" placeholder="메모">
-    <button type="submit">실적 저장</button>
+    <button type="submit" class="primary">실적 저장</button>
     <small>같은 분기를 다시 저장하면 갱신됩니다.</small>
   </form>
   {% endif %}
@@ -91,7 +100,7 @@
 
 {% if is_portal_admin and not project.is_deleted %}
 <form method="post" action="{% url 'projects:delete' project.pk %}" onsubmit="return confirm('이 과제를 삭제하시겠습니까?');">{% csrf_token %}
-  <button type="submit">과제 삭제</button>
+  <button type="submit" class="danger">과제 삭제</button>
 </form>
 {% endif %}
 {% endblock %}

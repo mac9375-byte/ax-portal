@@ -2,9 +2,9 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
-<form method="post">{% csrf_token %}
+<form method="post" class="card form-card">{% csrf_token %}
   {{ form.as_p }}
-  <button type="submit">저장</button>
-  <a href="{% if project %}{% url 'projects:detail' project.pk %}{% else %}{% url 'projects:list' %}{% endif %}">취소</a>
+  <div class="form-actions"><button type="submit" class="primary">저장</button>
+  <a class="btn" href="{% if project %}{% url 'projects:detail' project.pk %}{% else %}{% url 'projects:list' %}{% endif %}">취소</a></div>
 </form>
 {% endblock %}

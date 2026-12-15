@@ -1,37 +1,31 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}AX Portal{% endblock %}</title>
-  <style>
-    body { font-family: "Malgun Gothic", sans-serif; margin: 0; color: #222; }
-    nav { background: #1f3a5f; padding: 10px 20px; display: flex; gap: 16px; align-items: center; }
-    nav a, nav button { color: #fff; text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
-    nav .spacer { flex: 1; }
-    .msg { padding: 8px 12px; background: #e8f0fe; } .msg.error { background: #fde8e8; }
-    table { border-collapse: collapse; width: 100%; } th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; }
-    .errorlist { color: #b00; } .box { border: 1px solid #ddd; padding: 12px; margin: 12px 0; }
-    main { padding: 20px; max-width: 1100px; margin: 0 auto; }
-  </style>
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
 </head>
 <body>
-  <nav>
-    <a href="/">AX Portal</a>
+  {% with vn=request.resolver_match.view_name %}
+  <nav class="topnav"><div class="topnav-inner">
+    <a class="brand" href="/"><span class="brand-mark">AX</span>AX Portal</a>
     {% if user.is_authenticated %}
-      <a href="{% url 'projects:list' %}">과제 목록</a>
-      <a href="{% url 'projects:create' %}">신규 제안</a>
+      <a class="nav-link{% if vn == 'projects:list' %} active{% endif %}" href="{% url 'projects:list' %}">과제 목록</a>
+      <a class="nav-link{% if vn == 'projects:create' %} active{% endif %}" href="{% url 'projects:create' %}">신규 제안</a>
       {% if is_portal_admin %}
-        <a href="{% url 'dashboard:index' %}">대시보드</a>
-        <a href="{% url 'dashboard:approvals' %}">승인 대기</a>
-        <a href="{% url 'dashboard:missing_effects' %}">실적 미입력</a>
-        <a href="/admin/">admin</a>
+        <span class="nav-sep"></span>
+        <a class="nav-link{% if vn == 'dashboard:index' %} active{% endif %}" href="{% url 'dashboard:index' %}">대시보드</a>
+        <a class="nav-link{% if vn == 'dashboard:approvals' %} active{% endif %}" href="{% url 'dashboard:approvals' %}">승인 대기</a>
+        <a class="nav-link{% if vn == 'dashboard:missing_effects' %} active{% endif %}" href="{% url 'dashboard:missing_effects' %}">실적 미입력</a>
+        <a class="nav-link" href="/admin/">admin</a>
       {% endif %}
       <span class="spacer"></span>
-      <span>{{ user.get_full_name|default:user.username }}</span>
+      <span class="user">{{ user.get_full_name|default:user.username }}</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">로그아웃</button></form>
     {% endif %}
-  </nav>
+  </div></nav>
+  {% endwith %}
   <main>
     {% for m in messages %}<p class="msg {{ m.tags }}">{{ m }}</p>{% endfor %}
     {% block content %}{% endblock %}

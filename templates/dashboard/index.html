@@ -3,24 +3,24 @@
 {% block title %}대시보드{% endblock %}
 {% block content %}
 <h1>분야별 평가 대시보드</h1>
-<form method="get" class="box">
+<form method="get" class="card toolbar">
   기간(등록일): <input type="date" name="from" value="{{ start|date:'Y-m-d' }}"> ~
   <input type="date" name="to" value="{{ end|date:'Y-m-d' }}">
   <input type="hidden" name="include_closed" value="0">
   <label><input type="checkbox" name="include_closed" value="1" {% if include_closed %}checked{% endif %}> 종료 과제 포함</label>
   <input type="hidden" name="include_rejected" value="0">
   <label><input type="checkbox" name="include_rejected" value="1" {% if include_rejected %}checked{% endif %}> 반려 과제 포함</label>
-  <button type="submit">조회</button>
+  <button type="submit" class="primary">조회</button>
   <small>개선 필요 기준: 전사 중앙값 × {{ threshold }} 미만 (admin &gt; 대시보드 설정에서 조정)</small>
 </form>
 
 <h2>① 분야 × 상태</h2>
-<table>
+<table class="matrix">
   <thead><tr><th>분야</th>{% for s in statuses %}<th>{{ s.label }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for item in matrix %}
     <tr><td>{{ item.row.division.name }}</td>
-      {% for c in item.cells %}<td style="background: rgba(31,58,95,{{ c.alpha }}); {% if c.alpha > 0.35 %}color:#fff;{% endif %}">{{ c.count }}</td>{% endfor %}
+      {% for c in item.cells %}<td class="heat" style="background: rgba(0,117,222,{{ c.alpha }}); {% if c.alpha > 0.35 %}color:#fff;{% endif %}">{{ c.count }}</td>{% endfor %}
     </tr>
   {% endfor %}
   </tbody>
@@ -42,10 +42,9 @@
   {% endwith %}{% endfor %}
   </tbody>
 </table>
-<style>.badge { background: #c62828; color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 12px; }</style>
 
 <h2>③ 분기별 제안 건수 추이</h2>
-<div style="max-width:800px"><canvas id="trend-chart" height="120"></canvas></div>
+<div class="card chart-box"><canvas id="trend-chart" height="120"></canvas></div>
 {{ trend|json_script:"trend-data" }}
 <script src="{% static 'vendor/chart.umd.min.js' %}"></script>
 <script>

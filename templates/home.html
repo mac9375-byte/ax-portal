@@ -1,14 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>AX Portal</h1>
+<div class="page-head">
+  <h1>안녕하세요, {{ user.get_full_name|default:user.username }}님</h1>
+  <div class="actions"><a class="btn primary" href="{% url 'projects:create' %}">신규 제안</a></div>
+</div>
 <h2>내 과제</h2>
 {% for status, projects in my_groups %}
-  <h3>{{ status.label }} ({{ projects|length }})</h3>
-  <ul>{% for p in projects %}<li><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></li>{% endfor %}</ul>
-{% empty %}<p>내 과제가 없습니다. <a href="{% url 'projects:create' %}">신규 제안</a></p>{% endfor %}
+  <div class="card">
+    <h3><span class="pill s-{{ status.value }}">{{ status.label }}</span> <span class="meta">{{ projects|length }}건</span></h3>
+    <ul class="list-plain">{% for p in projects %}<li><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></li>{% endfor %}</ul>
+  </div>
+{% empty %}<div class="card empty">내 과제가 없습니다. <a href="{% url 'projects:create' %}">신규 제안</a></div>{% endfor %}
 <h2>내 분야 현황{% if division %} — {{ division.name }}{% endif %}</h2>
 {% if division %}
-<table><tr>{% for s, n in division_counts %}<th>{{ s.label }}</th>{% endfor %}</tr>
-<tr>{% for s, n in division_counts %}<td>{{ n }}</td>{% endfor %}</tr></table>
-{% else %}<p>소속 분야가 지정되지 않았습니다.</p>{% endif %}
+<div class="stat-grid">{% for s, n in division_counts %}
+  <div class="stat"><div class="label">{{ s.label }}</div><div class="value">{{ n }}</div></div>
+{% endfor %}</div>
+{% else %}<div class="card empty">소속 분야가 지정되지 않았습니다.</div>{% endif %}
 {% endblock %}

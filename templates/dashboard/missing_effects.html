@@ -9,7 +9,7 @@
     <tr><td><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></td><td>{{ p.division.name }}</td>
       <td>{% for a in p.assignees.all %}{{ a.get_full_name|default:a.username }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
       <td>{{ p.proposer.get_full_name|default:p.proposer.username }}</td></tr>
-  {% empty %}<tr><td colspan="4">미입력 과제가 없습니다.</td></tr>
+  {% empty %}<tr><td colspan="4" class="empty">미입력 과제가 없습니다.</td></tr>
   {% endfor %}
   </tbody>
 </table>
