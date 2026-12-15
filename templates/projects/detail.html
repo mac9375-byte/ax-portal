@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block title %}{{ project.title }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -22,8 +23,8 @@
 <div class="card">
   <h2>기대 효과</h2>
   <dl class="info">
-    <dt>월 예상 절감 시간</dt><dd>{{ project.expected_hours_per_month|default_if_none:"—" }}</dd>
-    <dt>연 예상 절감 비용</dt><dd>{{ project.expected_cost_per_year|default_if_none:"—" }}</dd>
+    <dt>월 예상 절감 시간</dt><dd>{{ project.expected_hours_per_month|intcomma|default_if_none:"—" }}</dd>
+    <dt>연 예상 절감 비용</dt><dd>{{ project.expected_cost_per_year|intcomma|default_if_none:"—" }}</dd>
     <dt>목표일</dt><dd>{{ project.target_date|default_if_none:"—" }}</dd>
     <dt>완료일</dt><dd>{{ project.completed_date|default_if_none:"—" }}</dd>
     <dt>정성 효과</dt><dd>{{ project.qualitative_effect|default:"—"|linebreaksbr }}</dd>
@@ -79,9 +80,9 @@
 <div class="card">
   <h2>효과 실적</h2>
   <table>
-    <tr><th>분기</th><th>절감 시간(h)</th><th>절감 비용(원)</th><th>메모</th></tr>
+    <tr><th>분기</th><th class="num">절감 시간(h)</th><th class="num">절감 비용(원)</th><th>메모</th></tr>
     {% for e in effects %}
-    <tr><td>{{ e.year }}년 {{ e.quarter }}분기</td><td>{{ e.saved_hours }}</td><td>{{ e.saved_cost }}</td><td>{{ e.memo }}</td></tr>
+    <tr><td>{{ e.year }}년 {{ e.quarter }}분기</td><td class="num">{{ e.saved_hours|intcomma }}</td><td class="num">{{ e.saved_cost|intcomma }}</td><td>{{ e.memo }}</td></tr>
     {% empty %}<tr><td colspan="4" class="empty">입력된 실적이 없습니다.</td></tr>{% endfor %}
   </table>
   {% if can_edit %}

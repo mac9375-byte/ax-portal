@@ -147,3 +147,15 @@ class IncludeRejectedViewTests(TestCase):
         self.assertEqual(total("?include_rejected=0"), 0)
         self.assertEqual(total("?include_rejected=0&include_rejected=1"), 1)
         self.assertEqual(total(""), 1)
+
+
+class NumberFormatTests(TestCase):
+    def test_saved_cost_shown_with_thousand_separator(self):
+        from projects.models import EffectRecord
+        p = make_project(division=make_division("포맷"), status=Status.OPERATING)
+        EffectRecord.objects.create(project=p, year=2026, quarter=1, saved_hours=Decimal("1234.5"),
+                                    saved_cost=41500000, entered_by=p.proposer)
+        self.client.force_login(admin_user())
+        r = self.client.get(reverse("dashboard:index"))
+        self.assertContains(r, "41,500,000")
+        self.assertContains(r, "1,234.5")

@@ -45,7 +45,7 @@ def index(request):
                    "alpha": round(0.6 * r.by_status.get(s.value, 0) / max_count, 2) if max_count else 0}
                   for s in statuses],
     } for r in rows]
-    labels, datasets = quarterly_trend(start, end)
+    labels, datasets = quarterly_trend(start, end, include_closed, include_rejected)
     return render(request, "dashboard/index.html", {
         "rows": rows, "matrix": matrix, "statuses": statuses, "threshold": threshold,
         "start": start, "end": end, "include_closed": include_closed,

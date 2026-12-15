@@ -57,7 +57,9 @@ def division_metrics(start: date | None = None, end: date | None = None,
         all_total = sum(c.values())
         denom = all_total - c.get(Status.REJECTED, 0)
         conversion = (c.get(Status.OPERATING, 0) + c.get(Status.CLOSED, 0)) / denom if denom else None
-        participation = len(proposers.get(div.pk, ())) / div.headcount if div.headcount else None
+        # ponytail: 인원(headcount)은 관리자가 수기로 관리해 실제보다 적을 수 있어 100%로 상한을 둔다.
+        #           소속 이력을 저장하게 되면 기간 내 실제 인원으로 바꾼다.
+        participation = min(len(proposers.get(div.pk, ())) / div.headcount, 1.0) if div.headcount else None
         shown = {s: n for s, n in c.items() if (include_closed or s != Status.CLOSED)
                  and (include_rejected or s != Status.REJECTED)}
         eff = effects.get(div.pk)
@@ -84,12 +86,18 @@ def flag_divisions(rows, threshold: float) -> dict[int, set[str]]:
     return flags
 
 
-def quarterly_trend(start: date | None = None, end: date | None = None):
+def quarterly_trend(start: date | None = None, end: date | None = None,
+                    include_closed: bool = True, include_rejected: bool = True):
     """분기별 제안 건수. 반환: (라벨 리스트, [{label: 분야명, data: [...]}])."""
     from django.utils import timezone
     counts = defaultdict(lambda: defaultdict(int))
     quarters = set()
-    for div_id, created in _period_projects(start, end).values_list("division_id", "created_at"):
+    qs = _period_projects(start, end)
+    if not include_closed:
+        qs = qs.exclude(status=Status.CLOSED)
+    if not include_rejected:
+        qs = qs.exclude(status=Status.REJECTED)
+    for div_id, created in qs.values_list("division_id", "created_at"):
         q = quarter_of(timezone.localtime(created).date())
         quarters.add(q)
         counts[div_id][q] += 1

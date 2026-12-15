@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils import timezone
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -172,7 +173,10 @@ def comment_add(request, pk):
     if len(body) > COMMENT_MAX:
         messages.error(request, f"메모는 {COMMENT_MAX}자 이하로 입력하세요.")
     elif body:
-        Comment.objects.create(project=project, author=request.user, body=body)
+        with transaction.atomic():
+            c = Comment.objects.create(project=project, author=request.user, body=body)
+            record(request.user, Action.CREATE, c, after={"project": project.pk, "length": len(body)},
+                   request=request)
     else:
         messages.error(request, "메모 내용을 입력하세요.")
     return redirect("projects:detail", pk=pk)
@@ -195,10 +199,16 @@ def attachment_upload(request, pk):
         return redirect("projects:detail", pk=pk)
     original = clean_name(f.name)[:255]
     f.name = safe_stored_name(f.name)
-    att = Attachment.objects.create(project=project, file=f, original_name=original,
-                                    size=f.size, uploaded_by=request.user)
-    record(request.user, Action.CREATE, att, after={"project": project.pk, "name": original, "size": att.size},
-           request=request)
+    att = Attachment(project=project, file=f, original_name=original, size=f.size, uploaded_by=request.user)
+    try:
+        with transaction.atomic():  # 첨부 행과 감사 기록은 함께 저장되거나 함께 취소된다
+            att.save()
+            record(request.user, Action.CREATE, att,
+                   after={"project": project.pk, "name": original, "size": att.size}, request=request)
+    except Exception:
+        if att.file.name:
+            att.file.storage.delete(att.file.name)  # DB가 취소되면 저장된 파일도 지운다
+        raise
     messages.success(request, "파일을 첨부했습니다.")
     return redirect("projects:detail", pk=pk)
 

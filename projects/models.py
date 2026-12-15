@@ -114,6 +114,18 @@ class Comment(models.Model):
         ordering = ["created_at"]
 
 
+class EffectReminder(models.Model):
+    """분기 실적 입력 요청 메일 발송 기록. 같은 분기 재발송을 막는다."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="+")
+    year = models.PositiveSmallIntegerField()
+    quarter = models.PositiveSmallIntegerField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "year", "quarter"],
+                                               name="uniq_effect_reminder")]
+
+
 class Attachment(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="attachments")
     file = models.FileField(upload_to="attachments/%Y/%m/")

@@ -133,3 +133,20 @@ class SettingTests(TestCase):
             with self.assertRaises(ValidationError):
                 DashboardSetting(threshold=Decimal(bad)).full_clean()
         DashboardSetting(threshold=Decimal("1.00")).full_clean()
+
+
+class FollowupMetricTests(TestCase):
+    def test_participation_capped_at_100_percent(self):
+        d = make_division(headcount=1)
+        make_project(division=d)
+        make_project(division=d)  # 서로 다른 제안자 2명, 인원 1명
+        self.assertEqual(row(division_metrics(), d).participation, 1.0)
+
+    def test_trend_respects_closed_and_rejected_toggles(self):
+        from dashboard.metrics import quarterly_trend
+        d = make_division("추이")
+        make_project(division=d, status=Status.PROPOSED)
+        make_project(division=d, status=Status.CLOSED)
+        make_project(division=d, status=Status.REJECTED)
+        _, datasets = quarterly_trend(include_closed=False, include_rejected=False)
+        self.assertEqual(sum(next(x for x in datasets if x["label"] == "추이")["data"]), 1)

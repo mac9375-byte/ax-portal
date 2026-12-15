@@ -30,6 +30,8 @@ small { color: var(--muted); font-size: 13px; }
 .topnav-inner { max-width: 1160px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; gap: 4px; align-items: center; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); margin-right: 16px; letter-spacing: -.25px; }
 .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.brand, .topnav a.nav-link, .topnav .user, .topnav button { white-space: nowrap; }
+.topnav-inner { overflow-x: auto; scrollbar-width: none; }
 .topnav a.nav-link { color: var(--ink-2); padding: 6px 10px; border-radius: var(--radius-sm); font-size: 14px; }
 .topnav a.nav-link:hover { background: rgba(0, 0, 0, .05); text-decoration: none; }
 .topnav a.nav-link.active { color: var(--primary); background: rgba(0, 117, 222, .08); font-weight: 600; }

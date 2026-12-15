@@ -25,6 +25,7 @@ def send_safely(subject, body, recipients) -> int:
     """메일 실패는 로그만 남기고 0을 돌려준다(호출한 업무는 중단하지 않는다)."""
     if not recipients:
         return 0
+    subject = " ".join(subject.split())  # 헤더에 개행이 있으면 send_mail이 BadHeaderError를 낸다
     try:
         send_mail(subject, body, None, recipients, fail_silently=False)
     except Exception:

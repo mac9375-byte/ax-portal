@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',  # 천 단위 쉼표(intcomma). Django 내장
     'accounts',
     'audit',
     'projects',
