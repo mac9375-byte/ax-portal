@@ -119,3 +119,8 @@ python manage.py runserver
 7. `/healthz` 200, 로그인, 과제 목록 조회를 확인한다.
 
 백업 → 빈 DB 복구 → 로그인·과제 조회 리허설은 2차 오픈 전 운영 서버에서 1회 수행한다.
+
+## 로컬 검증용 샘플 데이터
+
+빈 DB에서 `python manage.py seed_demo`를 실행하면 분야 5개, 사용자 9명(관리자 `it_admin` 포함), 과제 16건(8개 상태 모두), 효과 실적이 들어간다.
+비밀번호는 `core/management/commands/seed_demo.py`의 `DEMO_PASSWORD`. `DJANGO_ENV=production`에서는 실행이 거부된다.
