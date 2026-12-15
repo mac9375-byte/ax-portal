@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 {% block title %}{{ project.title }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{{ project.title }}</h1> <span class="pill s-{{ project.status }}">{{ project.get_status_display }}</span>
-  {% if can_edit %}<div class="actions"><a class="btn" href="{% url 'projects:edit' project.pk %}">수정</a></div>{% endif %}
+  <div class="title-row"><h1>{{ project.title }}</h1><span class="pill s-{{ project.status }}">{{ project.get_status_display }}</span></div>
+  <p class="sub">{{ project.division.name }} · {{ project.proposer.get_full_name|default:project.proposer.username }} · {{ project.created_at|date:"Y-m-d" }} 등록</p>
+  {% if can_edit %}<div class="actions"><a class="btn" href="{% url 'projects:edit' project.pk %}"><svg class="ico"><use href="{% static 'icons.svg' %}#i-pencil"/></svg>수정</a></div>{% endif %}
 </div>
 {% if project.is_deleted %}<p class="msg error">삭제된 과제입니다.</p>{% endif %}
 

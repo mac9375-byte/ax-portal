@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}과제 목록{% endblock %}
 {% block content %}
 <div class="page-head">
   <h1>과제 목록</h1>
-  <div class="actions"><a class="btn" href="{% url 'projects:export' %}?{{ querystring }}">엑셀 다운로드</a><a class="btn primary" href="{% url 'projects:create' %}">신규 제안</a></div>
+  <p class="sub">전 직원이 제안한 AX 과제를 분야·상태·기술별로 찾아볼 수 있습니다.</p>
+  <div class="actions"><a class="btn" href="{% url 'projects:export' %}?{{ querystring }}"><svg class="ico"><use href="{% static 'icons.svg' %}#i-download"/></svg>엑셀 다운로드</a><a class="btn primary" href="{% url 'projects:create' %}"><svg class="ico"><use href="{% static 'icons.svg' %}#i-square-plus"/></svg>신규 제안</a></div>
 </div>
 <form method="get" class="card toolbar">
   <select name="division"><option value="">전체 분야</option>
@@ -14,7 +16,7 @@
     {% for t in tech_types %}<option value="{{ t.pk }}" {% if params.tech_type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
   <input type="date" name="from" value="{{ params.from }}"> ~ <input type="date" name="to" value="{{ params.to }}">
   <input type="search" name="q" value="{{ params.q }}" placeholder="검색어">
-  <button type="submit" class="primary">검색</button>
+  <button type="submit" class="primary"><svg class="ico"><use href="{% static 'icons.svg' %}#i-search"/></svg>검색</button>
 </form>
 <table>
   <tr><th>과제명</th><th>분야</th><th>상태</th><th>제안자</th><th>등록일</th></tr>

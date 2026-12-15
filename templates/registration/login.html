@@ -3,8 +3,9 @@
 {% block content %}
 <div class="auth-wrap">
   <div class="card auth-card form-card">
-    <h1>로그인</h1>
-    <p class="sub">AX 과제 관리 포털</p>
+    <div class="brand-mark">AX</div>
+    <h1>AX Portal</h1>
+    <p class="sub">사내 AX 과제 관리 포털에 로그인하세요</p>
     <form method="post">{% csrf_token %}
       {{ form.as_p }}
       <input type="hidden" name="next" value="{{ next }}">

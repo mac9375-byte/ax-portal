@@ -6,26 +6,31 @@
   <title>{% block title %}AX Portal{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/portal.css' %}">
 </head>
-<body>
+<body class="{% if user.is_authenticated %}app{% else %}guest{% endif %}">
+  {% if user.is_authenticated %}
   {% with vn=request.resolver_match.view_name %}
-  <nav class="topnav"><div class="topnav-inner">
-    <a class="brand" href="/"><span class="brand-mark">AX</span>AX Portal</a>
-    {% if user.is_authenticated %}
-      <a class="nav-link{% if vn == 'projects:list' %} active{% endif %}" href="{% url 'projects:list' %}">과제 목록</a>
-      <a class="nav-link{% if vn == 'projects:create' %} active{% endif %}" href="{% url 'projects:create' %}">신규 제안</a>
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="brand-mark">AX</span><span><b>AX Portal</b><small>과제 관리</small></span></a>
+    <nav class="side-nav">
+      <a class="side-link{% if vn == 'home' %} active{% endif %}" href="/"><svg class="ico"><use href="{% static 'icons.svg' %}#i-house"/></svg>홈</a>
+      <a class="side-link{% if vn == 'projects:list' or vn == 'projects:detail' or vn == 'projects:edit' %} active{% endif %}" href="{% url 'projects:list' %}"><svg class="ico"><use href="{% static 'icons.svg' %}#i-list-todo"/></svg>과제 목록</a>
+      <a class="side-link{% if vn == 'projects:create' %} active{% endif %}" href="{% url 'projects:create' %}"><svg class="ico"><use href="{% static 'icons.svg' %}#i-square-plus"/></svg>신규 제안</a>
       {% if is_portal_admin %}
-        <span class="nav-sep"></span>
-        <a class="nav-link{% if vn == 'dashboard:index' %} active{% endif %}" href="{% url 'dashboard:index' %}">대시보드</a>
-        <a class="nav-link{% if vn == 'dashboard:approvals' %} active{% endif %}" href="{% url 'dashboard:approvals' %}">승인 대기</a>
-        <a class="nav-link{% if vn == 'dashboard:missing_effects' %} active{% endif %}" href="{% url 'dashboard:missing_effects' %}">실적 미입력</a>
-        <a class="nav-link" href="/admin/">admin</a>
+        <div class="side-group">관리</div>
+        <a class="side-link{% if vn == 'dashboard:index' %} active{% endif %}" href="{% url 'dashboard:index' %}"><svg class="ico"><use href="{% static 'icons.svg' %}#i-layout-dashboard"/></svg>대시보드</a>
+        <a class="side-link{% if vn == 'dashboard:approvals' %} active{% endif %}" href="{% url 'dashboard:approvals' %}"><svg class="ico"><use href="{% static 'icons.svg' %}#i-clipboard-check"/></svg>승인 대기</a>
+        <a class="side-link{% if vn == 'dashboard:missing_effects' %} active{% endif %}" href="{% url 'dashboard:missing_effects' %}"><svg class="ico"><use href="{% static 'icons.svg' %}#i-file-clock"/></svg>실적 미입력</a>
+        <a class="side-link" href="/admin/"><svg class="ico"><use href="{% static 'icons.svg' %}#i-settings"/></svg>관리자 설정</a>
       {% endif %}
-      <span class="spacer"></span>
-      <span class="user">{{ user.get_full_name|default:user.username }}</span>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">로그아웃</button></form>
-    {% endif %}
-  </div></nav>
+    </nav>
+    <div class="side-user">
+      <span class="avatar">{{ user.get_full_name|default:user.username|first }}</span>
+      <span class="who"><b>{{ user.get_full_name|default:user.username }}</b><small>{{ user.division.name|default:"분야 미지정" }}</small></span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="icon-btn" title="로그아웃" aria-label="로그아웃"><svg class="ico"><use href="{% static 'icons.svg' %}#i-log-out"/></svg></button></form>
+    </div>
+  </aside>
   {% endwith %}
+  {% endif %}
   <main>
     {% for m in messages %}<p class="msg {{ m.tags }}">{{ m }}</p>{% endfor %}
     {% block content %}{% endblock %}

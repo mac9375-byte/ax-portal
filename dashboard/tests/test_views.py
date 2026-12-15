@@ -159,3 +159,19 @@ class NumberFormatTests(TestCase):
         r = self.client.get(reverse("dashboard:index"))
         self.assertContains(r, "41,500,000")
         self.assertContains(r, "1,234.5")
+
+
+class KpiTests(TestCase):
+    def test_dashboard_kpi_values(self):
+        from projects.models import EffectRecord
+        d = make_division("KPI")
+        op = make_project(division=d, status=Status.OPERATING)
+        EffectRecord.objects.create(project=op, year=2026, quarter=1, saved_hours=Decimal("10"),
+                                    saved_cost=1200000, entered_by=op.proposer)
+        make_project(division=d, status=Status.PROPOSED)
+        make_project(division=d, status=Status.REVIEW)
+        make_project(division=d, status=Status.OPERATING, is_deleted=True)
+        self.client.force_login(admin_user())
+        r = self.client.get(reverse("dashboard:index"))
+        self.assertEqual(r.context["kpi"], {"total": 3, "operating": 1, "saved_cost": 1200000, "pending": 2})
+        self.assertContains(r, "1,200,000")

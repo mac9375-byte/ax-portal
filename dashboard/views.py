@@ -46,11 +46,17 @@ def index(request):
                   for s in statuses],
     } for r in rows]
     labels, datasets = quarterly_trend(start, end, include_closed, include_rejected)
+    kpi = {
+        "total": sum(r.total for r in rows),
+        "operating": sum(r.by_status.get(Status.OPERATING, 0) for r in rows),
+        "saved_cost": sum(r.saved_cost for r in rows),
+        "pending": Project.active.filter(status__in=[Status.PROPOSED, Status.REVIEW]).count(),
+    }
     return render(request, "dashboard/index.html", {
         "rows": rows, "matrix": matrix, "statuses": statuses, "threshold": threshold,
         "start": start, "end": end, "include_closed": include_closed,
         "include_rejected": include_rejected,
-        "trend": {"labels": labels, "datasets": datasets},
+        "trend": {"labels": labels, "datasets": datasets}, "kpi": kpi,
     })
 
 
